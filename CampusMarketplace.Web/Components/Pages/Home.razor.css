@@ -1,0 +1,271 @@
+
+/* Main homepage */
+.home-page {
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+    color: #243447;
+}
+
+/* Hero section */
+
+.hero-section {
+    background-image:
+        linear-gradient(
+            90deg,
+            #e8f1ff 0%,
+            rgba(232, 241, 255, 0.95) 30%,
+            rgba(232, 241, 255, 0.55) 48%,
+            rgba(232, 241, 255, 0.05) 70%,
+            transparent 100%
+        ),
+        url('/images/campus-hero.png');
+
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    border: 1px solid #d9e6f7;
+    border-radius: 16px;
+    padding: 65px 50px;
+    margin-bottom: 40px;
+}
+
+
+.hero-content {
+    max-width: 700px;
+}
+
+.hero-label {
+    display: inline-block;
+    color: #2563a6;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+}
+
+.hero-section h1 {
+    color: #17365d;
+    font-size: 3rem;
+    font-weight: 750;
+    line-height: 1.2;
+    margin-bottom: 20px;
+}
+
+.hero-section p {
+    color: #425466;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    max-width: 620px;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 28px;
+}
+
+/* Search section */
+.search-section {
+    margin-bottom: 42px;
+}
+
+.search-section h2 {
+    color: #17365d;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.search-box {
+    display: flex;
+    gap: 12px;
+    max-width: 750px;
+}
+
+.search-box input {
+    min-height: 50px;
+    border-radius: 8px;
+}
+
+/* Section headings */
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.section-heading h2 {
+    color: #17365d;
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.section-heading a {
+    color: #2563a6;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.section-heading a:hover {
+    text-decoration: underline;
+}
+
+/* Categories */
+.categories-section {
+    margin-bottom: 45px;
+}
+
+.category-link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+.category-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: #ffffff;
+    border: 1px solid #dce3eb;
+    border-radius: 12px;
+    padding: 24px;
+    height: 100%;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.category-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.category-icon {
+    font-size: 2.3rem;
+}
+
+.category-card h3 {
+    color: #244e70;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.category-card p {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.category-arrow {
+    margin-left: auto;
+    font-size: 1.8rem;
+    color: #2563a6;
+}
+
+/* Recently added items */
+.recent-items-section {
+    margin-bottom: 45px;
+}
+
+.empty-listings {
+    text-align: center;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 50px 20px;
+}
+
+.empty-listings-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+}
+
+.empty-listings h3 {
+    color: #244e70;
+    font-weight: 700;
+}
+
+.empty-listings p {
+    color: #64748b;
+    max-width: 500px;
+    margin: 12px auto 22px;
+    line-height: 1.7;
+}
+
+/* Selling section */
+.selling-section {
+    background: #17365d;
+    color: #ffffff;
+    text-align: center;
+    padding: 45px 25px;
+    border-radius: 14px;
+    margin-bottom: 30px;
+}
+
+.selling-section h2 {
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.selling-section p {
+    max-width: 650px;
+    margin: 0 auto 22px;
+    line-height: 1.7;
+    color: #e2eaf5;
+}
+
+.selling-section .btn {
+    background: #ffffff;
+    color: #17365d;
+    border: none;
+    font-weight: 700;
+}
+
+.selling-section .btn:hover {
+    background: #e8f1ff;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+    .home-page {
+        padding: 12px;
+    }
+
+    .hero-section {
+        padding: 30px 22px;
+    }
+
+    .hero-section h1 {
+        font-size: 2rem;
+    }
+
+    .hero-section p {
+        font-size: 1rem;
+    }
+
+    .search-box {
+        flex-direction: column;
+    }
+
+    .search-box .btn {
+        width: 100%;
+    }
+
+    .section-heading h2 {
+        font-size: 1.25rem;
+    }
+
+    .category-card {
+        padding: 18px;
+    }
+
+    .selling-section {
+        padding: 35px 20px;
+    }
+}
