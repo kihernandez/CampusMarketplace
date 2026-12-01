@@ -1,7 +1,135 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Campus Marketplace - Home</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="container-fluid home-page">
 
-Welcome to your new app.
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-content">
+            <span class="hero-label">YOUR CAMPUS MARKETPLACE</span>
+
+            <h1>Find what you need.<br />Sell what you don't.</h1>
+
+            <p>
+                Buy, sell and exchange affordable items with fellow students.
+                Find textbooks, electronics and campus essentials all in one place.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="/browse" class="btn btn-primary btn-lg">
+                    Browse Marketplace
+                </a>
+
+                <a href="/create-listing" class="btn btn-outline-primary btn-lg">
+                    + Sell an Item
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Search Section -->
+    <section class="search-section">
+        <h2>What are you looking for?</h2>
+
+        <div class="search-box">
+            <input type="text" class="form-control" placeholder="Search textbooks, laptops, bags and more..." />
+
+            <a href="/browse" class="btn btn-primary">
+                Search
+            </a>
+        </div>
+    </section>
+
+    <!-- Categories Section -->
+    <section class="categories-section">
+
+        <div class="section-heading">
+            <h2>Browse Categories</h2>
+            <a href="/browse">Explore more →</a>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <a href="/browse" class="category-link">
+                    <div class="category-card">
+                        <div class="category-icon">📚</div>
+                        <div>
+                            <h3>Textbooks</h3>
+                            <p>Books and study materials</p>
+                        </div>
+                        <span class="category-arrow">›</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-4">
+                <a href="/browse" class="category-link">
+                    <div class="category-card">
+                        <div class="category-icon">💻</div>
+                        <div>
+                            <h3>Electronics</h3>
+                            <p>Laptops and gadgets</p>
+                        </div>
+                        <span class="category-arrow">›</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-4">
+                <a href="/browse" class="category-link">
+                    <div class="category-card">
+                        <div class="category-icon">🎒</div>
+                        <div>
+                            <h3>Accessories</h3>
+                            <p>Bags and stationery</p>
+                        </div>
+                        <span class="category-arrow">›</span>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Recently Added Items -->
+    <section class="recent-items-section">
+
+        <div class="section-heading">
+            <h2>Recently Added Items</h2>
+            <a href="/browse">View all →</a>
+        </div>
+
+        <div class="empty-listings">
+            <div class="empty-listings-icon">📦</div>
+
+            <h3>No listings yet</h3>
+
+            <p>
+                Be the first student to list an item on the marketplace.
+                Your recently added products will appear here.
+            </p>
+
+            <a href="/create-listing" class="btn btn-primary">
+                Start Selling
+            </a>
+        </div>
+
+    </section>
+
+    <!-- Selling Section -->
+    <section class="selling-section">
+        <h2>Have something to sell?</h2>
+
+        <p>
+            Turn your unused items into extra cash.
+            Connect with fellow students and give your items a new home.
+        </p>
+
+        <a href="/create-listing" class="btn btn-primary btn-lg">
+            List an Item Today
+        </a>
+    </section>
+
+</div>
