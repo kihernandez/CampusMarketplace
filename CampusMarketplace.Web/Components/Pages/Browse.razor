@@ -1,0 +1,249 @@
+@using Microsoft.AspNetCore.Components.Web
+@page "/browse"
+
+@code {
+    private string searchText = "";
+    private string appliedSearch = "";
+    private string selectedCategory = "All Items";
+
+    private void SearchItems()
+    {
+        appliedSearch = searchText.Trim();
+    }
+
+    private void ClearSearch()
+    {
+        searchText = "";
+        appliedSearch = "";
+    }
+
+    private void HandleSearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            SearchItems();
+        }
+    }
+
+    private void SelectCategory(string category)
+    {
+        selectedCategory = category;
+    }
+
+    private string GetCategoryClass(string category)
+    {
+        return selectedCategory == category
+            ? "category-button active"
+            : "category-button";
+    }
+
+    private bool MatchesSearch(string name, string description, string category)
+    {
+        bool matchesCategory =
+            selectedCategory == "All Items" ||
+            category.Equals(selectedCategory, StringComparison.OrdinalIgnoreCase);
+
+        bool matchesText =
+            string.IsNullOrWhiteSpace(appliedSearch) ||
+            name.Contains(appliedSearch, StringComparison.OrdinalIgnoreCase) ||
+            description.Contains(appliedSearch, StringComparison.OrdinalIgnoreCase);
+
+        return matchesCategory && matchesText;
+    }
+}
+
+<PageTitle>Browse Marketplace</PageTitle>
+
+<div class="browse-page">
+
+    <div class="browse-header">
+        <h1>Browse Marketplace</h1>
+        <p>Discover textbooks, electronics, and accessories from fellow students.</p>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="browse-search">
+        <input type="text" placeholder="Search for textbooks, electronics, accessories..." @bind="searchText"
+               @bind:event="oninput" @onkeydown="HandleSearchKey" />
+
+        <button type="button" @onclick="SearchItems">Search</button>
+        <button type="button" @onclick="ClearSearch">Clear</button>
+    </div>
+
+    <!-- Category Filters -->
+    <div class="browse-categories">
+        <button class='@GetCategoryClass("All Items")' @onclick='() => SelectCategory("All Items")'>
+            All Items
+        </button>
+
+        <button class='@GetCategoryClass("Textbooks")' @onclick='() => SelectCategory("Textbooks")'>
+            Textbooks
+        </button>
+
+        <button class='@GetCategoryClass("Electronics")' @onclick='() => SelectCategory("Electronics")'>
+            Electronics
+        </button>
+
+        <button class='@GetCategoryClass("Accessories")' @onclick='() => SelectCategory("Accessories")'>
+            Accessories
+        </button>
+    </div>
+
+    <!-- Listings Header -->
+    <div class="listings-header">
+        <h2>Available Items</h2>
+        <span>Recently added items</span>
+    </div>
+
+    <!-- Product Listings -->
+    <div class="listings-grid">
+
+        <!-- Programming Textbook -->
+        @if (MatchesSearch("Programming Textbook", "Programming and software development study book.", "Textbooks"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600" alt="Programming textbook" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Textbooks</span>
+                    <h3>Programming Textbook</h3>
+                    <p>Programming and software development study book.</p>
+                    <div class="listing-bottom">
+                        <strong>$25.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Laptop -->
+        @if (MatchesSearch("Laptop Computer", "Reliable laptop suitable for student assignments.", "Electronics"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600" alt="Laptop computer" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Electronics</span>
+                    <h3>Laptop Computer</h3>
+                    <p>Reliable laptop suitable for student assignments.</p>
+                    <div class="listing-bottom">
+                        <strong>$350.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Backpack -->
+        @if (MatchesSearch("Student Backpack", "Spacious backpack for books and everyday essentials.", "Accessories"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600" alt="Student backpack" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Accessories</span>
+                    <h3>Student Backpack</h3>
+                    <p>Spacious backpack for books and everyday essentials.</p>
+                    <div class="listing-bottom">
+                        <strong>$18.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Headphones -->
+        @if (MatchesSearch("Wireless Headphones", "Comfortable headphones for studying and listening.", "Electronics"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600" alt="Wireless headphones" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Electronics</span>
+                    <h3>Wireless Headphones</h3>
+                    <p>Comfortable headphones for studying and listening.</p>
+                    <div class="listing-bottom">
+                        <strong>$30.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Scientific Calculator -->
+        @if (MatchesSearch("Scientific Calculator", "Useful calculator for mathematics and science students.",
+ "Electronics"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1587145820266-a5951ee6f620?w=600" alt="Scientific calculator" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Electronics</span>
+                    <h3>Scientific Calculator</h3>
+                    <p>Useful calculator for mathematics and science students.</p>
+                    <div class="listing-bottom">
+                        <strong>$22.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Study Stationery Set -->
+        @if (MatchesSearch("Study Stationery Set", "Essential stationery supplies for everyday study.", "Accessories"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=600" alt="Study stationery set" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Accessories</span>
+                    <h3>Study Stationery Set</h3>
+                    <p>Essential stationery supplies for everyday study.</p>
+                    <div class="listing-bottom">
+                        <strong>$15.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Keyboard and Mouse -->
+        @if (MatchesSearch("Keyboard and Mouse", "Computer accessories for studying and productivity.", "Electronics"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600" alt="Keyboard and mouse" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Electronics</span>
+                    <h3>Keyboard and Mouse</h3>
+                    <p>Computer accessories for studying and productivity.</p>
+                    <div class="listing-bottom">
+                        <strong>$28.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Business Studies Book -->
+        @if (MatchesSearch("Business Studies Book", "Study resource for business and management students.",
+   "Textbooks"))
+        {
+            <div class="listing-card">
+                <img src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600" alt="Business studies book" />
+
+                <div class="listing-details">
+                    <span class="listing-category">Textbooks</span>
+                    <h3>Business Studies Book</h3>
+                    <p>Study resource for business and management students.</p>
+                    <div class="listing-bottom">
+                        <strong>$20.00</strong>
+                        <button type="button">View Details</button>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+</div>
