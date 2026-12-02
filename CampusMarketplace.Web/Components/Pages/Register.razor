@@ -1,0 +1,193 @@
+@page "/register"
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using System.Linq
+
+@inject UserManager<IdentityUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+@inject SignInManager<IdentityUser> SignInManager
+@inject NavigationManager NavigationManager
+
+<PageTitle>Register - CampusMarketplace</PageTitle>
+
+<div class="container py-5" style="max-width: 520px;">
+
+    <h1 class="mb-2">Create your account</h1>
+
+    <p class="text-muted mb-4">
+        Join CampusMarketplace and connect with fellow students.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @ErrorMessage
+        </div>
+    }
+
+    <EditForm Model="Input!" FormName="register" OnValidSubmit="HandleRegister">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label for="email" class="form-label">
+                Email address
+            </label>
+
+            <InputText id="email" class="form-control" type="email" autocomplete="email"
+                       @bind-Value="Input!.Email" />
+
+            <ValidationMessage For="@(() => Input!.Email)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="password" class="form-label">
+                Password
+            </label>
+
+            <div class="input-group">
+                <InputText id="password" class="form-control" type="password" autocomplete="new-password"
+                           @bind-Value="Input!.Password" />
+
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="password"
+                        aria-pressed="false">
+                    Show
+                </button>
+            </div>
+
+            <ValidationMessage For="@(() => Input!.Password)" />
+
+            <small class="form-text text-muted">
+                At least 8 characters, including an uppercase letter,
+                a lowercase letter, and a number.
+            </small>
+        </div>
+
+        <div class="mb-3">
+            <label for="confirm-password" class="form-label">
+                Confirm password
+            </label>
+
+            <div class="input-group">
+                <InputText id="confirm-password" class="form-control" type="password" autocomplete="new-password"
+                           @bind-Value="Input!.ConfirmPassword" />
+
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="confirm-password"
+                        aria-pressed="false">
+                    Show
+                </button>
+            </div>
+
+            <ValidationMessage For="@(() => Input!.ConfirmPassword)" />
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">
+            Create Account
+        </button>
+
+    </EditForm>
+
+    <div class="text-center mt-4">
+        <p>
+            Already have an account?
+            <a href="/login">Log in</a>
+        </p>
+    </div>
+
+</div>
+
+@code {
+    private const string StudentRole = "Student";
+
+    private string? ErrorMessage;
+
+    [SupplyParameterFromForm(FormName = "register")]
+    private RegisterInput? Input { get; set; }
+    protected override void OnInitialized()
+    {
+        Input ??= new RegisterInput();
+    }
+
+    private async Task HandleRegister()
+    {
+        ErrorMessage = null;
+
+        // Get a non-null form model.
+        var input = Input!;
+
+        var email = input.Email.Trim();
+
+        // Ensure the Student role exists.
+        if (!await RoleManager.RoleExistsAsync(StudentRole))
+        {
+            var roleResult = await RoleManager.CreateAsync(
+                new IdentityRole(StudentRole));
+
+            if (!roleResult.Succeeded)
+            {
+                ErrorMessage = "Unable to prepare student registration. Please try again.";
+                return;
+            }
+        }
+
+        // Create the user account.
+        var user = new IdentityUser
+        {
+            UserName = email,
+            Email = email
+        };
+
+        var result = await UserManager.CreateAsync(
+            user,
+            input.Password);
+
+        if (!result.Succeeded)
+        {
+            ErrorMessage = string.Join(
+                " ",
+                result.Errors.Select(error => error.Description));
+
+            return;
+        }
+
+        // Assign the new account to the Student role.
+        var roleAssignment = await UserManager.AddToRoleAsync(
+            user,
+            StudentRole);
+
+        if (!roleAssignment.Succeeded)
+        {
+            await UserManager.DeleteAsync(user);
+
+            ErrorMessage = "Unable to complete account registration. Please try again.";
+            return;
+        }
+
+        // Sign the user in after successful registration.
+        await SignInManager.SignInAsync(
+            user,
+            isPersistent: false);
+
+        NavigationManager.NavigateTo("/", forceLoad: true);
+    }
+
+    private sealed class RegisterInput
+    {
+        [Required(ErrorMessage = "Email address is required.")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        [StringLength(256)]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        [StringLength(100, MinimumLength = 8,
+            ErrorMessage = "Password must be at least 8 characters long.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please confirm your password.")]
+        [Compare(nameof(Password),
+            ErrorMessage = "The passwords do not match.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}
