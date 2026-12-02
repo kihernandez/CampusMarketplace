@@ -1,6 +1,34 @@
-﻿<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
-    </Found>
-</Router>
+﻿@using Microsoft.AspNetCore.Components.Authorization
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly"
+            NotFoundPage="typeof(Pages.NotFound)">
+
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData"
+                                DefaultLayout="typeof(Layout.MainLayout)">
+
+                <NotAuthorized>
+                    <div class="container mt-4">
+                        <h1>Access Denied</h1>
+                        <p>You need to log in to access this page.</p>
+                        <NavLink href="/login">
+                            Go to Login
+                        </NavLink>
+                    </div>
+                </NotAuthorized>
+
+                <Authorizing>
+                    <div class="container mt-4">
+                        <p>Checking your permissions...</p>
+                    </div>
+                </Authorizing>
+
+            </AuthorizeRouteView>
+
+            <FocusOnNavigate RouteData="routeData"
+                             Selector="h1" />
+        </Found>
+
+    </Router>
+</CascadingAuthenticationState>
