@@ -3,6 +3,7 @@
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Http.HttpResults
 
 @inject SignInManager<IdentityUser> SignInManager
 @inject NavigationManager NavigationManager
@@ -94,6 +95,9 @@
 @code {
     private string? ErrorMessage;
 
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
     [SupplyParameterFromForm(FormName = "login")]
     private LoginInput? Input { get; set; }
 
@@ -118,7 +122,11 @@
 
         if (result.Succeeded)
         {
-            NavigationManager.NavigateTo("/dashboard", forceLoad: true);
+            var destination = ReturnUrl is { Length: > 0 } && ReturnUrl[0] == '/' &&
+                              RedirectHttpResult.IsLocalUrl(ReturnUrl)
+                ? ReturnUrl
+                : "/dashboard";
+            NavigationManager.NavigateTo(destination, forceLoad: true);
             return;
         }
 
