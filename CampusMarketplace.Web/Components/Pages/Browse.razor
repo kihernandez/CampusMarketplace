@@ -1,10 +1,49 @@
+@using CampusMarketplace.Web.Data
+@using CampusMarketplace.Web.Models
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.EntityFrameworkCore
 @page "/browse"
+@inject ApplicationDbContext DbContext
 
 @code {
+    private List<Product> products = new();
+    private bool isLoading = true;
+
     private string searchText = "";
     private string appliedSearch = "";
     private string selectedCategory = "All Items";
+
+    protected override async Task OnInitializedAsync()
+    {
+        products = await DbContext.Products
+            .AsNoTracking()
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .ToListAsync();
+
+        isLoading = false;
+    }
+
+    private IEnumerable<Product> FilteredProducts =>
+        products.Where(product =>
+        {
+            bool matchesCategory =
+                selectedCategory == "All Items" ||
+                product.Category.Equals(
+                    selectedCategory,
+                    StringComparison.OrdinalIgnoreCase);
+
+            bool matchesText =
+                string.IsNullOrWhiteSpace(appliedSearch) ||
+                product.Name.Contains(
+                    appliedSearch,
+                    StringComparison.OrdinalIgnoreCase) ||
+                product.Description.Contains(
+                    appliedSearch,
+                    StringComparison.OrdinalIgnoreCase);
+
+            return matchesCategory && matchesText;
+        });
 
     private void SearchItems()
     {
@@ -35,20 +74,6 @@
         return selectedCategory == category
             ? "category-button active"
             : "category-button";
-    }
-
-    private bool MatchesSearch(string name, string description, string category)
-    {
-        bool matchesCategory =
-            selectedCategory == "All Items" ||
-            category.Equals(selectedCategory, StringComparison.OrdinalIgnoreCase);
-
-        bool matchesText =
-            string.IsNullOrWhiteSpace(appliedSearch) ||
-            name.Contains(appliedSearch, StringComparison.OrdinalIgnoreCase) ||
-            description.Contains(appliedSearch, StringComparison.OrdinalIgnoreCase);
-
-        return matchesCategory && matchesText;
     }
 }
 
@@ -98,150 +123,44 @@
     <!-- Product Listings -->
     <div class="listings-grid">
 
-        <!-- Programming Textbook -->
-        @if (MatchesSearch("Programming Textbook", "Programming and software development study book.", "Textbooks"))
+        @if (isLoading)
         {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600" alt="Programming textbook" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Textbooks</span>
-                    <h3>Programming Textbook</h3>
-                    <p>Programming and software development study book.</p>
-                    <div class="listing-bottom">
-                        <strong>$25.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
+            <p>Loading products...</p>
         }
-
-        <!-- Laptop -->
-        @if (MatchesSearch("Laptop Computer", "Reliable laptop suitable for student assignments.", "Electronics"))
+        else if (!FilteredProducts.Any())
         {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600" alt="Laptop computer" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Electronics</span>
-                    <h3>Laptop Computer</h3>
-                    <p>Reliable laptop suitable for student assignments.</p>
-                    <div class="listing-bottom">
-                        <strong>$350.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
+            <p>No products found. Try another search or category.</p>
         }
-
-        <!-- Backpack -->
-        @if (MatchesSearch("Student Backpack", "Spacious backpack for books and everyday essentials.", "Accessories"))
+        else
         {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600" alt="Student backpack" />
+            @foreach (var product in FilteredProducts)
+            {
+                <div class="listing-card">
 
-                <div class="listing-details">
-                    <span class="listing-category">Accessories</span>
-                    <h3>Student Backpack</h3>
-                    <p>Spacious backpack for books and everyday essentials.</p>
-                    <div class="listing-bottom">
-                        <strong>$18.00</strong>
-                        <button type="button">View Details</button>
+                    @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                    {
+                        <img src="@product.ImageUrl" alt="@product.Name" />
+                    }
+
+                    <div class="listing-details">
+                        <span class="listing-category">
+                            @product.Category
+                        </span>
+
+                        <h3>@product.Name</h3>
+
+                        <p>@product.Description</p>
+
+                        <div class="listing-bottom">
+                            <strong>@($"${product.Price:F2}")</strong>
+                            <a href="@($"/product/{product.Id}")" class="btn btn-primary">
+                             View Details
+                            </a>
+                        </div>
                     </div>
+
                 </div>
-            </div>
-        }
-
-        <!-- Headphones -->
-        @if (MatchesSearch("Wireless Headphones", "Comfortable headphones for studying and listening.", "Electronics"))
-        {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600" alt="Wireless headphones" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Electronics</span>
-                    <h3>Wireless Headphones</h3>
-                    <p>Comfortable headphones for studying and listening.</p>
-                    <div class="listing-bottom">
-                        <strong>$30.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
-        }
-
-        <!-- Scientific Calculator -->
-        @if (MatchesSearch("Scientific Calculator", "Useful calculator for mathematics and science students.",
- "Electronics"))
-        {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1587145820266-a5951ee6f620?w=600" alt="Scientific calculator" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Electronics</span>
-                    <h3>Scientific Calculator</h3>
-                    <p>Useful calculator for mathematics and science students.</p>
-                    <div class="listing-bottom">
-                        <strong>$22.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
-        }
-
-        <!-- Study Stationery Set -->
-        @if (MatchesSearch("Study Stationery Set", "Essential stationery supplies for everyday study.", "Accessories"))
-        {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?w=600" alt="Study stationery set" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Accessories</span>
-                    <h3>Study Stationery Set</h3>
-                    <p>Essential stationery supplies for everyday study.</p>
-                    <div class="listing-bottom">
-                        <strong>$15.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
-        }
-
-        <!-- Keyboard and Mouse -->
-        @if (MatchesSearch("Keyboard and Mouse", "Computer accessories for studying and productivity.", "Electronics"))
-        {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600" alt="Keyboard and mouse" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Electronics</span>
-                    <h3>Keyboard and Mouse</h3>
-                    <p>Computer accessories for studying and productivity.</p>
-                    <div class="listing-bottom">
-                        <strong>$28.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
-        }
-
-        <!-- Business Studies Book -->
-        @if (MatchesSearch("Business Studies Book", "Study resource for business and management students.",
-   "Textbooks"))
-        {
-            <div class="listing-card">
-                <img src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600" alt="Business studies book" />
-
-                <div class="listing-details">
-                    <span class="listing-category">Textbooks</span>
-                    <h3>Business Studies Book</h3>
-                    <p>Study resource for business and management students.</p>
-                    <div class="listing-bottom">
-                        <strong>$20.00</strong>
-                        <button type="button">View Details</button>
-                    </div>
-                </div>
-            </div>
+            }
         }
 
     </div>
