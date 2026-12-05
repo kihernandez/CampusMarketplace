@@ -1,0 +1,61 @@
+@page "/listings/{Id:int}"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject ListingService Listings
+@inject NavigationManager Navigation
+
+<PageTitle>Listing details - CampusMarketplace</PageTitle>
+
+@if (listing is not null)
+{
+    <div class="container py-5" style="max-width: 720px;">
+        <a href="/dashboard">Back to dashboard</a>
+        <h1 class="my-3 text-break">@listing.Name</h1>
+        @if (listing.ImageIds.Count > 0)
+        {
+            <div class="row row-cols-1 row-cols-sm-2 g-3 mb-4">
+                @foreach (var imageId in listing.ImageIds)
+                {
+                    <div class="col">
+                        <img src="/listings/@listing.Id/image/@imageId" alt="Photo of @listing.Name"
+                             class="img-fluid rounded" style="max-height: 360px;" />
+                    </div>
+                }
+            </div>
+        }
+        <p class="text-break" style="white-space: pre-wrap;">@listing.Description</p>
+        <dl class="row">
+            <dt class="col-sm-4">Price</dt>
+            <dd class="col-sm-8">@listing.Price.ToString("N2")</dd>
+            <dt class="col-sm-4">Category</dt>
+            <dd class="col-sm-8">@listing.Category</dd>
+            <dt class="col-sm-4">Condition</dt>
+            <dd class="col-sm-8">@(listing.Condition == ListingCondition.LikeNew ? "Like new" : listing.Condition.ToString())</dd>
+            <dt class="col-sm-4">Availability</dt>
+            <dd class="col-sm-8">@listing.Availability</dd>
+        </dl>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/listings/@Id/edit" class="btn btn-primary">Edit listing</a>
+            <a href="/listings/@Id/delete" class="btn btn-outline-danger">Delete listing</a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext Context { get; set; } = default!;
+
+    private ListingDetails? listing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        listing = await Listings.GetAsync(Context.User, Id);
+        if (listing is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

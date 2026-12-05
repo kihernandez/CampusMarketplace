@@ -1,6 +1,7 @@
 
 using CampusMarketplace.Web.Components;
 using CampusMarketplace.Web.Data;
+using CampusMarketplace.Web.Listings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
+builder.Services.AddScoped<ListingService>();
 
 // Configure authentication cookies.
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
@@ -72,6 +74,21 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseAntiforgery();
+
+app.MapMarketplaceEndpoints();
+
+app.MapGet("/listings/{id:int}/image/{imageId:int?}", async (int id, int? imageId, HttpContext context, ListingService listings) =>
+{
+    var image = await listings.GetImageAsync(context.User, id, imageId);
+    if (image is null)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "private, no-store";
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(image.Content, image.ContentType);
+}).RequireAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

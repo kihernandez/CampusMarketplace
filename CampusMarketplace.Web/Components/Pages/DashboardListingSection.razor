@@ -1,0 +1,40 @@
+<section class="mb-4">
+    <h2 class="h4 mb-3">@Heading</h2>
+    @if (Items.Count == 0)
+    {
+        <p class="text-muted mb-0">@EmptyMessage</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+            @foreach (var item in Items)
+            {
+                <div class="col">
+                    <article class="card h-100">
+                        <div class="card-body d-flex flex-column">
+                            @if (item.HasImage)
+                            {
+                                <img src="/listings/@item.Id/image" alt="" width="96" height="96"
+                                     class="rounded object-fit-cover mb-3" loading="lazy" />
+                            }
+                            <h3 class="h5 text-break">@item.Name</h3>
+                            <p class="mb-1">Price @item.Price.ToString("N2")</p>
+                            <p class="text-muted">@item.Availability</p>
+                            <div class="d-flex flex-wrap gap-2 mt-auto">
+                                <a href="/listings/@item.Id" class="btn btn-sm btn-outline-primary">View</a>
+                                <a href="/listings/@item.Id/edit" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <a href="/listings/@item.Id/delete" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string EmptyMessage { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public IReadOnlyList<ListingSummary> Items { get; set; } = [];
+}
