@@ -1,0 +1,173 @@
+
+@page "/contact"
+@using CampusMarketplace.Web.Services
+@using Microsoft.AspNetCore.Components.Forms
+@inject ContactFormState FormState
+@inject NavigationManager Navigation
+
+<PageTitle>Contact Us - Campus Marketplace</PageTitle>
+
+<div class="contact-page">
+    <section class="contact-hero">
+        <span class="contact-label">WE'RE HERE TO HELP</span>
+        <h1>Contact Us</h1>
+        <p>
+            Have a question, suggestion, or need assistance?
+            Send our team a message using the form below.
+        </p>
+    </section>
+
+    <div class="contact-content">
+        <section class="contact-information">
+            <h2>Get in Touch</h2>
+            <p>
+                We're happy to hear from you. Whether you need help with
+                your account, a marketplace listing, or have feedback,
+                reach out to us.
+            </p>
+
+            <div class="contact-info-card">
+                <div class="contact-info-icon">📞</div>
+                <div>
+                    <h3>Phone</h3>
+                    <p>(555) 010-2048</p>
+                </div>
+            </div>
+
+            <div class="contact-info-card">
+                <div class="contact-info-icon">✉️</div>
+                <div>
+                    <h3>Email</h3>
+                    <p>support@campusmarket.example</p>
+                </div>
+            </div>
+
+            <div class="contact-info-card">
+                <div class="contact-info-icon">📍</div>
+                <div>
+                    <h3>Address</h3>
+                    <p>100 University Way<br />Campus Center, Houston, TX 77000</p>
+                </div>
+            </div>
+
+            <div class="contact-note">
+                <strong>Our goal</strong>
+                <p>
+                    We're committed to making Campus Marketplace
+                    a helpful and welcoming place for students.
+                </p>
+            </div>
+        </section>
+
+        <section class="contact-form-section">
+            <h2>Send Us a Message</h2>
+            <p class="form-intro">
+                Fill out the form below and let us know how we can help.
+            </p>
+
+            <EditForm Model="@ContactInput"
+                      OnValidSubmit="@SubmitContactForm"
+                      FormName="contactForm">
+
+                <DataAnnotationsValidator />
+
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="firstName">First Name <span>*</span></label>
+                        <InputText id="firstName"
+                                   class="form-control"
+                                   @bind-Value="ContactInput.FirstName"
+                                   placeholder="Enter your first name" />
+                        <ValidationMessage For="@(() => ContactInput.FirstName)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="lastName">Last Name <span>*</span></label>
+                        <InputText id="lastName"
+                                   class="form-control"
+                                   @bind-Value="ContactInput.LastName"
+                                   placeholder="Enter your last name" />
+                        <ValidationMessage For="@(() => ContactInput.LastName)" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="email">Email Address <span>*</span></label>
+                        <InputText id="email"
+                                   type="email"
+                                   class="form-control"
+                                   @bind-Value="ContactInput.Email"
+                                   placeholder="you@example.com" />
+                        <ValidationMessage For="@(() => ContactInput.Email)" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="phone">Phone Number <span>*</span></label>
+                        <InputText id="phone"
+                                   type="tel"
+                                   class="form-control"
+                                   @bind-Value="ContactInput.PhoneNumber"
+                                   placeholder="(555) 123-4567" />
+                        <ValidationMessage For="@(() => ContactInput.PhoneNumber)" />
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="title">Title</label>
+                    <InputText id="title"
+                               class="form-control"
+                               @bind-Value="ContactInput.Title"
+                               placeholder="Enter a subject or title" />
+                </div>
+
+                <div class="form-field">
+                    <label for="category">Category / Topic</label>
+                    <InputSelect id="category"
+                                 class="form-select"
+                                 @bind-Value="ContactInput.Category">
+                        <option value="General Inquiry">General Inquiry</option>
+                        <option value="Account & student verification">Account &amp; student verification</option>
+                        <option value="Reporting a Listing or User">Reporting a Listing or User</option>
+                        <option value="Transaction Issue">Transaction Issue</option>
+                        <option value="Technical Bug">Technical Bug</option>
+                        <option value="Website feedback">Website feedback</option>
+                        <option value="Other">Other</option>
+                    </InputSelect>
+                </div>
+
+                <div class="form-field">
+                    <label for="description">Description / Message</label>
+                    <InputTextArea id="description"
+                                   class="form-control"
+                                   rows="6"
+                                   @bind-Value="ContactInput.Description"
+                                   placeholder="Tell us more about your question or concern..." />
+                </div>
+
+                <p class="required-note">
+                    <span>*</span> Required fields
+                </p>
+
+                <div class="form-validation-summary">
+                    <ValidationSummary />
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg submit-contact-btn">
+                    Submit Request
+                </button>
+            </EditForm>
+
+        </section>
+    </div>
+</div>
+
+@code {
+    private ContactFormModel ContactInput { get; set; } = new();
+
+    private void SubmitContactForm()
+    {
+        FormState.SaveSubmission(ContactInput);
+        Navigation.NavigateTo("/contact-confirmation");
+    }
+}

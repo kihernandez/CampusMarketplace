@@ -1,0 +1,174 @@
+
+.about-page {
+    color: #1f2937;
+    background-color: #ffffff;
+}
+
+.about-hero {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    padding: 5rem 2rem;
+    text-align: center;
+}
+
+.about-hero-content {
+    max-width: 850px;
+    margin: 0 auto;
+}
+
+.about-label {
+    display: inline-block;
+    color: #1d4ed8;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12rem;
+    margin-bottom: 1rem;
+}
+
+.about-hero h1 {
+    color: #1e3a8a;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+}
+
+.about-hero p {
+    max-width: 720px;
+    margin: 0 auto 2rem;
+    color: #4b5563;
+    font-size: 1.15rem;
+    line-height: 1.8;
+}
+
+.about-section {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 4rem 2rem;
+}
+
+.about-section-heading {
+    margin-bottom: 1.5rem;
+}
+
+.about-section-heading h2,
+.about-contact-section h2 {
+    color: #1e3a8a;
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+    font-weight: 750;
+    margin-bottom: 1rem;
+}
+
+.about-section > p {
+    color: #4b5563;
+    font-size: 1.05rem;
+    line-height: 1.8;
+    margin-bottom: 1rem;
+}
+
+.history-section {
+    border-top: 1px solid #e5e7eb;
+}
+
+.about-history-card {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    background-color: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.history-year {
+    flex-shrink: 0;
+    color: #1d4ed8;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.about-history-card h3,
+.development-card h3 {
+    color: #1f2937;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.about-history-card p,
+.development-card p {
+    color: #6b7280;
+    line-height: 1.7;
+    margin-bottom: 0;
+}
+
+.developments-section {
+    border-top: 1px solid #e5e7eb;
+}
+
+.developments-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.development-card {
+    padding: 1.75rem;
+    background-color: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.development-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.07);
+}
+
+.development-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+}
+
+.about-contact-section {
+    padding: 4rem 2rem;
+    text-align: center;
+    background-color: #eff6ff;
+}
+
+.about-contact-section p {
+    max-width: 650px;
+    margin: 0 auto 1.75rem;
+    color: #4b5563;
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+    .about-hero {
+        padding: 3.5rem 1.25rem;
+    }
+
+    .about-section {
+        padding: 3rem 1.25rem;
+    }
+
+    .developments-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .about-history-card {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .about-hero h1 {
+        font-size: 2rem;
+    }
+
+    .about-contact-section {
+        padding: 3rem 1.25rem;
+    }
+}
