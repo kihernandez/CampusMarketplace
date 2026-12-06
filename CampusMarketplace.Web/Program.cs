@@ -4,6 +4,7 @@ using CampusMarketplace.Web.Data;
 using CampusMarketplace.Web.Listings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using CampusMarketplace.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
 builder.Services.AddScoped<ListingService>();
+
+builder.Services.AddScoped<ContactFormState>();
 
 // Configure authentication cookies.
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
