@@ -14,8 +14,9 @@ var connectionString = builder.Configuration
     ?? throw new InvalidOperationException(
         "Database connection string 'DefaultConnection' was not found.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(
+    options => options.UseNpgsql(connectionString),
+    contextLifetime: ServiceLifetime.Transient);
 
 // Configure ASP.NET Core Identity.
 builder.Services.AddIdentity<IdentityUser, IdentityRole>()
@@ -90,6 +91,14 @@ app.MapGet(
         return Results.File(image.Content, image.ContentType);
     })
     .RequireAuthorization();
+
+// Logout endpoint.
+app.MapPost("/logout", async (
+    SignInManager<IdentityUser> signInManager) =>
+{
+    await signInManager.SignOutAsync();
+    return Results.Redirect("/");
+});
 
 app.MapStaticAssets();
 

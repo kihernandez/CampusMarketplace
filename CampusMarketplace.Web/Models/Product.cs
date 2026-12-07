@@ -21,6 +21,7 @@ public class Product
     public string Category { get; set; } = string.Empty;
 
     public string? ImageUrl { get; set; }
-
+    // The Identity user who created this listing.
+    public string? SellerId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

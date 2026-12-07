@@ -5,23 +5,20 @@
 @inject SignInManager<IdentityUser> SignInManager
 @inject NavigationManager NavigationManager
 
-<div class="navbar">
-    <div class="navbar-container">
+<header class="main-header">
+    <div class="nav-container">
 
         <a class="navbar-brand" href="/">
-            CampusMarket
+            CampusMarketplace
         </a>
 
-        <input type="checkbox" id="navbar-toggler" class="navbar-toggler" aria-label="Toggle navigation" />
-
-        <nav class="nav-links">
-
+        <nav class="main-nav">
             <NavLink href="/" Match="NavLinkMatch.All">
                 Home
             </NavLink>
 
             <NavLink href="/browse">
-                Browse
+                Marketplace
             </NavLink>
 
             <NavLink href="/about">
@@ -49,16 +46,16 @@
                     </NavLink>
 
                     <EditForm Model="LogoutInput" FormName="logout" OnValidSubmit="HandleLogout">
-                        <button type="submit" class="logout-link">
+                        <button type="submit" class="nav-logout-button">
                             Logout
                         </button>
                     </EditForm>
                 </Authorized>
             </AuthorizeView>
-
         </nav>
+
     </div>
-</div>
+</header>
 
 @code {
     private LogoutFormModel LogoutInput { get; set; } = new();
@@ -66,7 +63,6 @@
     private async Task HandleLogout()
     {
         await SignInManager.SignOutAsync();
-
         NavigationManager.NavigateTo("/", forceLoad: true);
     }
 

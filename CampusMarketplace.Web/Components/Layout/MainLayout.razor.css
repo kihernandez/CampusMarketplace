@@ -1,20 +1,16 @@
-.page {
+
+.app-layout {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    background-color: #ffffff;
 }
 
-main {
+.main-content {
     flex: 1;
-    min-width: 0;
-}
-
-.content {
-    max-width: 1200px;
     width: 100%;
-    margin: 0 auto;
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
+    min-width: 0;
+    padding: 0;
 }
 
 #blazor-error-ui {
@@ -36,4 +32,9 @@ main {
     position: absolute;
     right: 0.75rem;
     top: 0.5rem;
+}
+
+#blazor-error-ui .reload {
+    color: #2563eb;
+    margin-left: 0.5rem;
 }
