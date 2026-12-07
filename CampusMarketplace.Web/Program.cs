@@ -1,6 +1,8 @@
 
 using CampusMarketplace.Web.Components;
 using CampusMarketplace.Web.Data;
+using CampusMarketplace.Web.Listings;
+using CampusMarketplace.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +22,18 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// Configure authorization.
+// Configure authentication cookies.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/login";
+    options.AccessDeniedPath = "/login";
+});
+
+// Register application services.
+builder.Services.AddScoped<ListingService>();
+builder.Services.AddScoped<ContactFormState>();
+
+// Configure authorization and authentication state.
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
 
@@ -43,10 +56,40 @@ app.UseStatusCodePagesWithReExecute(
 
 app.UseHttpsRedirection();
 
+// Enable authentication and authorization.
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseAntiforgery();
+
+// Map marketplace endpoints.
+app.MapMarketplaceEndpoints();
+
+// Serve protected listing images.
+app.MapGet(
+    "/listings/{id:int}/image/{imageId:int?}",
+    async (
+        int id,
+        int? imageId,
+        HttpContext context,
+        ListingService listings) =>
+    {
+        var image = await listings.GetImageAsync(
+            context.User,
+            id,
+            imageId);
+
+        if (image is null)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "private, no-store";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+
+        return Results.File(image.Content, image.ContentType);
+    })
+    .RequireAuthorization();
 
 app.MapStaticAssets();
 

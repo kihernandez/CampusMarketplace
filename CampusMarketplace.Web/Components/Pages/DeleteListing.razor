@@ -1,0 +1,81 @@
+@page "/listings/{Id:int}/delete"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject ListingService Listings
+@inject NavigationManager Navigation
+
+<PageTitle>Delete listing - CampusMarketplace</PageTitle>
+
+@if (listing is not null)
+{
+    <div class="container py-5" style="max-width: 640px;">
+        <h1>Delete listing</h1>
+        <p>This will permanently delete <strong class="text-break">@listing.Name</strong>.</p>
+        @if (errorMessage is not null)
+        {
+            <div class="alert alert-danger" role="alert">@errorMessage</div>
+        }
+        <EditForm Model="Input!" FormName="delete-listing" OnValidSubmit="DeleteAsync">
+            <input type="hidden" name="Input.Version" value="@Input!.Version" />
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-danger">Delete listing</button>
+                <a href="/dashboard" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </EditForm>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext Context { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "delete-listing")]
+    private DeleteInput? Input { get; set; }
+
+    private ListingDetails? listing;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        listing = await Listings.GetAsync(Context.User, Id);
+        if (listing is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        Input ??= new DeleteInput { Version = listing.Version };
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (listing is null || Input is null)
+        {
+            return;
+        }
+
+        var result = await Listings.DeleteAsync(Context.User, Id, Input.Version);
+        if (result == ListingChangeResult.NotFound)
+        {
+            listing = null;
+            Navigation.NotFound();
+            return;
+        }
+
+        if (result == ListingChangeResult.Conflict)
+        {
+            errorMessage = "This listing changed. Review it again from your dashboard before deleting it.";
+            return;
+        }
+
+        Navigation.NavigateTo("/dashboard");
+    }
+
+    private sealed class DeleteInput
+    {
+        public Guid Version { get; set; }
+    }
+}

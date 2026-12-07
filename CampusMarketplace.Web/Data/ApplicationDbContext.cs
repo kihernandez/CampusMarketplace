@@ -1,4 +1,6 @@
+
 using CampusMarketplace.Web.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,12 +14,18 @@ public class ApplicationDbContext : IdentityDbContext
     {
     }
 
+    // Existing Products functionality.
     public DbSet<Product> Products { get; set; } = null!;
+
+    // New Listings functionality.
+    public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<ListingImage> ListingImages => Set<ListingImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        // Configure existing Products.
         modelBuilder.Entity<Product>().HasData(
             new Product
             {
@@ -100,5 +108,31 @@ public class ApplicationDbContext : IdentityDbContext
                 CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc)
             }
         );
+
+        // Configure new Listings.
+        var listing = modelBuilder.Entity<Listing>();
+
+        listing.Property(item => item.Name).HasMaxLength(120);
+        listing.Property(item => item.Description).HasMaxLength(2000);
+        listing.Property(item => item.Price).HasPrecision(10, 2);
+        listing.Property(item => item.Version).IsConcurrencyToken();
+
+        listing.HasIndex(item => new { item.OwnerId, item.Availability });
+
+        listing.HasOne<IdentityUser>()
+            .WithMany()
+            .HasForeignKey(item => item.OwnerId);
+
+        // Configure listing images.
+        var image = modelBuilder.Entity<ListingImage>();
+
+        image.HasIndex(item => new { item.ListingId, item.Position })
+            .IsUnique();
+
+        image.Property(item => item.ContentType).HasMaxLength(32);
+
+        listing.HasMany(item => item.Images)
+            .WithOne()
+            .HasForeignKey(item => item.ListingId);
     }
 }

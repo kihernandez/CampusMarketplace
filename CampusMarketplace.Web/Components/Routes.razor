@@ -12,6 +12,14 @@
                     </div>
                 </LayoutView>
             </NotAuthorized>
+
+            <Authorizing>
+                <LayoutView Layout="typeof(Layout.MainLayout)">
+                    <div class="container mt-4">
+                        <p>Checking your permissions...</p>
+                    </div>
+                </LayoutView>
+            </Authorizing>
         </AuthorizeRouteView>
 
         <FocusOnNavigate RouteData="routeData" Selector="h1" />

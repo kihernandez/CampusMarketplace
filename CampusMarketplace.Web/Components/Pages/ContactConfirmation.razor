@@ -1,0 +1,121 @@
+
+@page "/contact-confirmation"
+@using CampusMarketplace.Web.Services
+@inject ContactFormState FormState
+
+<PageTitle>Request Submitted - Campus Marketplace</PageTitle>
+
+<div class="confirmation-page">
+    @if (FormState.Submission is not null)
+    {
+        <section class="confirmation-card">
+            <div class="success-icon">✓</div>
+
+            <span class="confirmation-label">REQUEST RECEIVED</span>
+
+            <h1>Thank You!</h1>
+
+            <p class="confirmation-message">
+                Your request has been submitted successfully.
+                Thank you for contacting Campus Marketplace.
+            </p>
+
+            <div class="ticket-box">
+                <span>YOUR TICKET NUMBER</span>
+                <strong>@FormState.TicketNumber</strong>
+            </div>
+
+            <div class="submission-details">
+                <h2>Submitted Information</h2>
+
+                <div class="detail-row">
+                    <span>First Name</span>
+                    <strong>@FormState.Submission.FirstName</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Last Name</span>
+                    <strong>@FormState.Submission.LastName</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Email Address</span>
+                    <strong>@FormState.Submission.Email</strong>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(FormState.Submission.PhoneNumber))
+                {
+                    <div class="detail-row">
+                        <span>Phone Number</span>
+                        <strong>@MaskedPhoneNumber</strong>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(FormState.Submission.Title))
+                {
+                    <div class="detail-row">
+                        <span>Title</span>
+                        <strong>@FormState.Submission.Title</strong>
+                    </div>
+                }
+
+                <div class="detail-row">
+                    <span>Category</span>
+                    <strong>@FormState.Submission.Category</strong>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(FormState.Submission.Description))
+                {
+                    <div class="detail-description">
+                        <span>Description</span>
+                        <p>@FormState.Submission.Description</p>
+                    </div>
+                }
+            </div>
+
+            <a href="/" class="btn btn-primary btn-lg home-button">
+                Return to Homepage
+            </a>
+
+            <p class="confirmation-footer">
+                We appreciate you taking the time to reach out!
+            </p>
+        </section>
+    }
+    else
+    {
+        <section class="confirmation-card">
+            <div class="success-icon">✉</div>
+
+            <h1>No Submission Found</h1>
+
+            <p class="confirmation-message">
+                There isn't a recent contact request to display.
+                Please visit our Contact Us page to submit a request.
+            </p>
+
+            <a href="/contact" class="btn btn-primary btn-lg home-button">
+                Go to Contact Us
+            </a>
+        </section>
+    }
+</div>
+
+@code {
+    private string MaskedPhoneNumber
+    {
+        get
+        {
+            var phone = FormState.Submission?.PhoneNumber ?? string.Empty;
+            var digits = new string(phone.Where(char.IsDigit).ToArray());
+
+            if (digits.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            return new string('*', Math.Max(0, digits.Length - 4))
+                   + digits[^Math.Min(4, digits.Length)..];
+        }
+    }
+}

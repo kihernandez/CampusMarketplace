@@ -1,0 +1,47 @@
+@page "/dashboard"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@attribute [Authorize]
+@inject ListingService Listings
+@inject UserManager<IdentityUser> UserManager
+
+<PageTitle>Dashboard - CampusMarketplace</PageTitle>
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <h1 class="mb-0">Student dashboard</h1>
+        <a href="/create-listing" class="btn btn-primary">Create a listing</a>
+    </div>
+
+    <section class="card mb-4" aria-labelledby="account-heading">
+        <div class="card-body">
+            <h2 id="account-heading" class="h4">Account details</h2>
+            <dl class="mb-0">
+                <dt>Email address</dt>
+                <dd class="mb-0 text-break">@accountEmail</dd>
+            </dl>
+        </div>
+    </section>
+
+    <DashboardListingSection Heading="Active listings" EmptyMessage="You have no active listings." Items="active" />
+    <DashboardListingSection Heading="Past listings" EmptyMessage="Sold and unavailable listings will appear here." Items="past" />
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext Context { get; set; } = default!;
+
+    private string accountEmail = string.Empty;
+    private IReadOnlyList<ListingSummary> active = [];
+    private IReadOnlyList<ListingSummary> past = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var account = await UserManager.GetUserAsync(Context.User);
+        accountEmail = account?.Email ?? "Unavailable";
+
+        var items = await Listings.GetMineAsync(Context.User);
+        active = items.Where(item => item.Availability == ListingAvailability.Available).ToList();
+        past = items.Where(item => item.Availability != ListingAvailability.Available).ToList();
+    }
+}

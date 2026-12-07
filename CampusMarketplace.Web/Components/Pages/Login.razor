@@ -1,0 +1,147 @@
+
+@page "/login"
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Http.HttpResults
+
+@inject SignInManager<IdentityUser> SignInManager
+@inject NavigationManager NavigationManager
+
+<PageTitle>Login - CampusMarketplace</PageTitle>
+
+<div class="container py-5" style="max-width: 520px;">
+
+    <h1 class="mb-2">Welcome Back!</h1>
+
+    <p class="text-muted mb-4">
+        Log in to your CampusMarketplace account.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @ErrorMessage
+        </div>
+    }
+
+    <EditForm Model="Input!" FormName="login" OnValidSubmit="HandleLogin">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label for="email" class="form-label">
+                Email address
+            </label>
+
+            <InputText id="email"
+                       class="form-control"
+                       type="email"
+                       autocomplete="username"
+                       @bind-Value="Input!.Email" />
+
+            <ValidationMessage For="@(() => Input!.Email)" />
+        </div>
+
+        <div class="mb-3">
+            <label for="password" class="form-label">
+                Password
+            </label>
+
+            <div class="input-group">
+                <InputText id="password"
+                           class="form-control"
+                           type="password"
+                           autocomplete="current-password"
+                           @bind-Value="Input!.Password" />
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-toggle-password="password"
+                        aria-pressed="false">
+                    Show
+                </button>
+            </div>
+
+            <ValidationMessage For="@(() => Input!.Password)" />
+        </div>
+
+        <div class="form-check mb-3">
+            <InputCheckbox id="remember-me"
+                           class="form-check-input"
+                           @bind-Value="Input!.RememberMe" />
+
+            <label for="remember-me" class="form-check-label">
+                Remember me
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">
+            Log In
+        </button>
+
+    </EditForm>
+
+    <div class="text-center mt-4">
+        <p>
+            Don't have an account?
+            <a href="/register">Create an account</a>
+        </p>
+    </div>
+
+</div>
+
+@code {
+    private string? ErrorMessage;
+
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromForm(FormName = "login")]
+    private LoginInput? Input { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Input ??= new LoginInput();
+    }
+
+    private async Task HandleLogin()
+    {
+        ErrorMessage = null;
+
+        var input = Input!;
+
+        var email = input.Email.Trim();
+
+        var result = await SignInManager.PasswordSignInAsync(
+            email,
+            input.Password,
+            input.RememberMe,
+            lockoutOnFailure: false);
+
+        if (result.Succeeded)
+        {
+            var destination = ReturnUrl is { Length: > 0 } && ReturnUrl[0] == '/' &&
+                              RedirectHttpResult.IsLocalUrl(ReturnUrl)
+                ? ReturnUrl
+                : "/dashboard";
+            NavigationManager.NavigateTo(destination, forceLoad: true);
+            return;
+        }
+
+        ErrorMessage = "Invalid email address or password. Please try again.";
+    }
+
+    private sealed class LoginInput
+    {
+        [Required(ErrorMessage = "Email address is required.")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        public string Password { get; set; } = string.Empty;
+
+        public bool RememberMe { get; set; }
+    }
+}

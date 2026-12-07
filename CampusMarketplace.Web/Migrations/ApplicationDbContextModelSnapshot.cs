@@ -22,7 +22,7 @@ namespace CampusMarketplace.Web.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("CampusMarketplace.Web.Models.Product", b =>
+            modelBuilder.Entity("CampusMarketplace.Web.Data.Listing", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -30,115 +30,79 @@ namespace CampusMarketplace.Web.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<int>("Availability")
+                        .HasColumnType("integer");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Condition")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("ImageUrl")
-                        .HasColumnType("text");
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("numeric");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Products");
+                    b.HasIndex("OwnerId", "Availability");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Category = "Textbooks",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Programming and software development study book.",
-                            ImageUrl = "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600",
-                            Name = "Programming Textbook",
-                            Price = 25.00m
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Category = "Electronics",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Reliable laptop suitable for student assignments.",
-                            ImageUrl = "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600",
-                            Name = "Laptop Computer",
-                            Price = 350.00m
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Category = "Accessories",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Spacious backpack for books and everyday essentials.",
-                            ImageUrl = "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600",
-                            Name = "Student Backpack",
-                            Price = 18.00m
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Category = "Electronics",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Comfortable headphones for studying and listening.",
-                            ImageUrl = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600",
-                            Name = "Wireless Headphones",
-                            Price = 30.00m
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Category = "Electronics",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Useful calculator for mathematics and science students.",
-                            ImageUrl = "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?w=600",
-                            Name = "Scientific Calculator",
-                            Price = 22.00m
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Category = "Accessories",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Essential stationery supplies for everyday study.",
-                            ImageUrl = "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=600",
-                            Name = "Study Stationery Set",
-                            Price = 15.00m
-                        },
-                        new
-                        {
-                            Id = 7,
-                            Category = "Electronics",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Computer accessories for studying and productivity.",
-                            ImageUrl = "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600",
-                            Name = "Keyboard and Mouse",
-                            Price = 28.00m
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Category = "Textbooks",
-                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Study resource for business and management students.",
-                            ImageUrl = "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600",
-                            Name = "Business Studies Book",
-                            Price = 20.00m
-                        });
+                    b.ToTable("Listings");
+                });
+
+            modelBuilder.Entity("CampusMarketplace.Web.Data.ListingImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("ListingImages");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -337,6 +301,24 @@ namespace CampusMarketplace.Web.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("CampusMarketplace.Web.Data.Listing", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusMarketplace.Web.Data.ListingImage", b =>
+                {
+                    b.HasOne("CampusMarketplace.Web.Data.Listing", null)
+                        .WithMany("Images")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -386,6 +368,11 @@ namespace CampusMarketplace.Web.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusMarketplace.Web.Data.Listing", b =>
+                {
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }
