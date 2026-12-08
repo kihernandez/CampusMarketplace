@@ -10,7 +10,10 @@ public sealed class ListingService(ApplicationDbContext database)
         await OwnedBy(user)
             .OrderByDescending(item => item.UpdatedAt)
             .ThenByDescending(item => item.Id)
-            .Select(item => new ListingSummary(item.Id, item.Name, item.Price, item.Availability, item.Images.Any()))
+            .Select(item => new ListingSummary(item.Id, item.Name, item.Price, item.Availability,
+                item.Images.OrderBy(image => image.Position)
+                    .Select(image => image.ExternalUrl ?? "/listings/" + item.Id + "/image").FirstOrDefault()
+                    ?? item.ExternalCoverImageUrl))
             .ToListAsync();
 
     public async Task<ListingDetails?> GetAsync(ClaimsPrincipal user, int id) =>
@@ -18,7 +21,9 @@ public sealed class ListingService(ApplicationDbContext database)
             .Where(item => item.Id == id)
             .Select(item => new ListingDetails(item.Id, item.Name, item.Description, item.Price,
                 item.Category, item.Condition, item.Availability,
-                item.Images.OrderBy(image => image.Position).Select(image => image.Id).ToList(), item.Version))
+                item.Images.OrderBy(image => image.Position)
+                    .Select(image => image.ExternalUrl ?? "/listings/" + item.Id + "/image/" + image.Id).ToList(),
+                item.ExternalCoverImageUrl, item.Version))
             .SingleOrDefaultAsync();
 
     public async Task<ListingImage?> GetImageAsync(ClaimsPrincipal user, int id, int? imageId) =>
@@ -62,6 +67,7 @@ public sealed class ListingService(ApplicationDbContext database)
         if (images.Count > 0)
         {
             ReplaceImages(listing.Images, images);
+            listing.ExternalCoverImageUrl = null;
         }
 
         return await SaveChangeAsync();
@@ -115,6 +121,7 @@ public sealed class ListingService(ApplicationDbContext database)
         {
             current[index].Content = replacements[index].Content;
             current[index].ContentType = replacements[index].ContentType;
+            current[index].ExternalUrl = replacements[index].ExternalUrl;
         }
 
         current.RemoveRange(sharedCount, current.Count - sharedCount);
@@ -135,10 +142,16 @@ public sealed class ListingService(ApplicationDbContext database)
     }
 }
 
-public sealed record ListingSummary(int Id, string Name, decimal Price, ListingAvailability Availability, bool HasImage);
+public sealed record ListingSummary(int Id, string Name, decimal Price, ListingAvailability Availability, string? CoverImageUrl);
 
 public sealed record ListingDetails(int Id, string Name, string Description, decimal Price, ListingCategory Category,
-    ListingCondition Condition, ListingAvailability Availability, IReadOnlyList<int> ImageIds, Guid Version);
+    ListingCondition Condition, ListingAvailability Availability, IReadOnlyList<string> ImageUrls,
+    string? ExternalCoverImageUrl, Guid Version)
+{
+    public IReadOnlyList<string> Gallery => ImageUrls.Count == 0 && ExternalCoverImageUrl is not null
+        ? [ExternalCoverImageUrl]
+        : ImageUrls;
+}
 
 public enum ListingChangeResult
 {

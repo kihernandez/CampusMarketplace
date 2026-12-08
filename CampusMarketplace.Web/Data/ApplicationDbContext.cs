@@ -1,5 +1,6 @@
 
 using CampusMarketplace.Web.Models;
+using CampusMarketplace.Web.Listings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,8 @@ public class ApplicationDbContext : IdentityDbContext
     // New Listings functionality.
     public DbSet<Listing> Listings => Set<Listing>();
     public DbSet<ListingImage> ListingImages => Set<ListingImage>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<DemoOrder> DemoOrders => Set<DemoOrder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -114,6 +117,7 @@ public class ApplicationDbContext : IdentityDbContext
 
         listing.Property(item => item.Name).HasMaxLength(120);
         listing.Property(item => item.Description).HasMaxLength(2000);
+        listing.Property(item => item.ExternalCoverImageUrl).HasMaxLength(2048);
         listing.Property(item => item.Price).HasPrecision(10, 2);
         listing.Property(item => item.Version).IsConcurrencyToken();
 
@@ -130,9 +134,24 @@ public class ApplicationDbContext : IdentityDbContext
             .IsUnique();
 
         image.Property(item => item.ContentType).HasMaxLength(32);
-
+        image.Property(item => item.ExternalUrl).HasMaxLength(ListingImageUrls.MaximumUrlLength);
         listing.HasMany(item => item.Images)
             .WithOne()
             .HasForeignKey(item => item.ListingId);
+
+        var cart = modelBuilder.Entity<CartItem>();
+        cart.HasKey(item => new { item.BuyerId, item.ListingId });
+        cart.HasOne<IdentityUser>().WithMany().HasForeignKey(item => item.BuyerId);
+        cart.HasOne(item => item.Listing).WithMany().HasForeignKey(item => item.ListingId);
+
+        var order = modelBuilder.Entity<DemoOrder>();
+        order.HasOne<IdentityUser>().WithMany().HasForeignKey(item => item.BuyerId);
+        order.HasMany(item => item.Items).WithOne().HasForeignKey(item => item.OrderId);
+
+        var orderItem = modelBuilder.Entity<DemoOrderItem>();
+        orderItem.ToTable("DemoOrderItems");
+        orderItem.HasKey(item => new { item.OrderId, item.ListingId });
+        orderItem.Property(item => item.Name).HasMaxLength(120);
+        orderItem.Property(item => item.Price).HasPrecision(10, 2);
     }
 }

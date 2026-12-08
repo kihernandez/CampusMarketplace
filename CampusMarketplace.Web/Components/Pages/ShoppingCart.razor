@@ -1,0 +1,89 @@
+@page "/cart"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject CartService Carts
+@inject CartState Cart
+
+<PageTitle>Shopping cart - CampusMarketplace</PageTitle>
+
+<div class="container py-5" style="max-width: 720px;">
+    <h1>Shopping cart</h1>
+    @if (items is null)
+    {
+        <p role="status">Loading your cart…</p>
+    }
+    else if (items.Count == 0)
+    {
+        <p>Your cart is empty.</p>
+        <a href="/browse" class="btn btn-primary">Browse marketplace</a>
+    }
+    else
+    {
+        <ul class="list-group my-4">
+            @foreach (var item in items)
+            {
+                <li @key="item.Id" class="list-group-item d-flex flex-wrap align-items-center gap-3">
+                    @if (item.CanBuy && item.CoverImageUrl is not null)
+                    {
+                        <img src="@item.CoverImageUrl" alt="" width="56" height="56"
+                             referrerpolicy="no-referrer" class="rounded object-fit-cover" />
+                    }
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold text-break">@item.Name</div>
+                        @if (!item.CanBuy)
+                        {
+                            <small class="text-danger">No longer available</small>
+                        }
+                    </div>
+                    <span>@item.Price.ToString("N2")</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger" disabled="@removing"
+                            aria-label="Remove @item.Name" @onclick="() => RemoveAsync(item.Id)">Remove</button>
+                </li>
+            }
+        </ul>
+        <p class="fs-5">Total <strong>@items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("N2")</strong></p>
+        @if (items.All(item => item.CanBuy))
+        {
+            <a href="/checkout" class="btn btn-primary">Proceed to checkout</a>
+        }
+        else
+        {
+            <p>Remove unavailable items to continue to checkout.</p>
+        }
+    }
+</div>
+
+@code {
+    private string? buyerId;
+    private List<CartListing>? items;
+    private bool removing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        buyerId = await Cart.GetBuyerIdAsync();
+        if (buyerId is not null)
+        {
+            items = await Carts.GetItemsAsync(buyerId);
+        }
+    }
+
+    private async Task RemoveAsync(int id)
+    {
+        if (removing || buyerId is null)
+        {
+            return;
+        }
+
+        removing = true;
+        try
+        {
+            await Carts.RemoveAsync(buyerId, id);
+            items = await Carts.GetItemsAsync(buyerId);
+            await Cart.RefreshAsync();
+        }
+        finally
+        {
+            removing = false;
+        }
+    }
+}

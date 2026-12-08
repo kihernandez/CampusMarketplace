@@ -3,6 +3,7 @@ using CampusMarketplace.Web.Components;
 using CampusMarketplace.Web.Data;
 using CampusMarketplace.Web.Listings;
 using CampusMarketplace.Web.Services;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,12 +15,18 @@ var connectionString = builder.Configuration
     ?? throw new InvalidOperationException(
         "Database connection string 'DefaultConnection' was not found.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(
-    options => options.UseNpgsql(connectionString),
-    contextLifetime: ServiceLifetime.Transient);
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
+    options.UseNpgsql(connectionString));
+builder.Services.AddTransient(services =>
+    services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContext());
 
 // Configure ASP.NET Core Identity.
-builder.Services.AddIdentity<IdentityUser, IdentityRole>()
+builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireNonAlphanumeric = false;
+    })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
@@ -33,6 +40,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 // Register application services.
 builder.Services.AddScoped<ListingService>();
 builder.Services.AddScoped<ContactFormState>();
+builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<CartState>();
 
 // Configure authorization and authentication state.
 builder.Services.AddAuthorization();
@@ -80,7 +89,7 @@ app.MapGet(
             id,
             imageId);
 
-        if (image is null)
+        if (image is not { Content: not null, ContentType: not null })
         {
             return Results.NotFound();
         }
@@ -94,11 +103,18 @@ app.MapGet(
 
 // Logout endpoint.
 app.MapPost("/logout", async (
+    HttpContext context,
+    IAntiforgery antiforgery,
     SignInManager<IdentityUser> signInManager) =>
 {
+    if (!await antiforgery.IsRequestValidAsync(context))
+    {
+        return Results.BadRequest();
+    }
+
     await signInManager.SignOutAsync();
     return Results.Redirect("/");
-});
+}).RequireAuthorization();
 
 app.MapStaticAssets();
 

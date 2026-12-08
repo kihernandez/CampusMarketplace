@@ -1,168 +1,270 @@
-@using CampusMarketplace.Web.Data
-@using CampusMarketplace.Web.Models
-@using Microsoft.AspNetCore.Components.Web
-@using Microsoft.EntityFrameworkCore
 @page "/browse"
-@inject ApplicationDbContext DbContext
-
-@code {
-    private List<Product> products = new();
-    private bool isLoading = true;
-
-    private string searchText = "";
-    private string appliedSearch = "";
-    private string selectedCategory = "All Items";
-
-    protected override async Task OnInitializedAsync()
-    {
-        products = await DbContext.Products
-            .AsNoTracking()
-            .OrderByDescending(p => p.CreatedAt)
-            .ThenByDescending(p => p.Id)
-            .ToListAsync();
-
-        isLoading = false;
-    }
-
-    private IEnumerable<Product> FilteredProducts =>
-        products.Where(product =>
-        {
-            bool matchesCategory =
-                selectedCategory == "All Items" ||
-                product.Category.Equals(
-                    selectedCategory,
-                    StringComparison.OrdinalIgnoreCase);
-
-            bool matchesText =
-                string.IsNullOrWhiteSpace(appliedSearch) ||
-                product.Name.Contains(
-                    appliedSearch,
-                    StringComparison.OrdinalIgnoreCase) ||
-                product.Description.Contains(
-                    appliedSearch,
-                    StringComparison.OrdinalIgnoreCase);
-
-            return matchesCategory && matchesText;
-        });
-
-    private void SearchItems()
-    {
-        appliedSearch = searchText.Trim();
-    }
-
-    private void ClearSearch()
-    {
-        searchText = "";
-        appliedSearch = "";
-    }
-
-    private void HandleSearchKey(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            SearchItems();
-        }
-    }
-
-    private void SelectCategory(string category)
-    {
-        selectedCategory = category;
-    }
-
-    private string GetCategoryClass(string category)
-    {
-        return selectedCategory == category
-            ? "category-button active"
-            : "category-button";
-    }
-}
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject CartService Carts
+@inject CartState Cart
 
 <PageTitle>Browse Marketplace</PageTitle>
 
 <div class="browse-page">
-
     <div class="browse-header">
         <h1>Browse Marketplace</h1>
         <p>Discover textbooks, electronics, and accessories from fellow students.</p>
     </div>
 
-    <!-- Search Bar -->
-    <div class="browse-search">
-        <input type="text" placeholder="Search for textbooks, electronics, accessories..." @bind="searchText"
-               @bind:event="oninput" @onkeydown="HandleSearchKey" />
+    <form class="browse-search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <input type="search" aria-label="Search listings" placeholder="Search listings"
+               maxlength="200" @bind="searchText" @bind:event="oninput" />
+        <button type="submit" disabled="@loading">Search</button>
+        <button type="button" disabled="@loading" @onclick="ClearSearchAsync">Clear</button>
+    </form>
 
-        <button type="button" @onclick="SearchItems">Search</button>
-        <button type="button" @onclick="ClearSearch">Clear</button>
+    <div class="browse-categories" aria-label="Filter by category">
+        <button type="button" class="@CategoryClass(null)" aria-pressed="@(category is null ? "true" : "false")"
+                disabled="@loading" @onclick="() => SelectCategoryAsync(null)">All Items</button>
+        @foreach (var option in Enum.GetValues<ListingCategory>())
+        {
+            <button type="button" class="@CategoryClass(option)" aria-pressed="@(category == option ? "true" : "false")"
+                    disabled="@loading" @onclick="() => SelectCategoryAsync(option)">@option</button>
+        }
     </div>
 
-    <!-- Category Filters -->
-    <div class="browse-categories">
-        <button class='@GetCategoryClass("All Items")' @onclick='() => SelectCategory("All Items")'>
-            All Items
-        </button>
-
-        <button class='@GetCategoryClass("Textbooks")' @onclick='() => SelectCategory("Textbooks")'>
-            Textbooks
-        </button>
-
-        <button class='@GetCategoryClass("Electronics")' @onclick='() => SelectCategory("Electronics")'>
-            Electronics
-        </button>
-
-        <button class='@GetCategoryClass("Accessories")' @onclick='() => SelectCategory("Accessories")'>
-            Accessories
-        </button>
-    </div>
-
-    <!-- Listings Header -->
     <div class="listings-header">
         <h2>Available Items</h2>
-        <span>Recently added items</span>
+        <div class="d-flex align-items-center gap-2">
+            <label for="listing-sort">Sort by</label>
+            <select id="listing-sort" class="form-select" disabled="@loading" @bind="sort" @bind:after="ReloadAsync">
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="priceAsc">Price low to high</option>
+                <option value="priceDesc">Price high to low</option>
+            </select>
+        </div>
     </div>
 
-    <!-- Product Listings -->
-    <div class="listings-grid">
-
-        @if (isLoading)
-        {
-            <p>Loading products...</p>
-        }
-        else if (!FilteredProducts.Any())
-        {
-            <p>No products found. Try another search or category.</p>
-        }
-        else
-        {
-            @foreach (var product in FilteredProducts)
+    @if (cartMessage is not null)
+    {
+        <div class="alert @(cartError ? "alert-warning" : "alert-success")" role="status">
+            @cartMessage
+            @if (!cartError)
             {
-                <div class="listing-card">
+                <a href="/cart" class="alert-link ms-2">View cart</a>
+            }
+        </div>
+    }
 
-                    @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+    @if (loading)
+    {
+        <p role="status">Loading listings…</p>
+    }
+    else if (loadFailed)
+    {
+        <div class="alert alert-warning" role="alert">
+            Listings could not be loaded.
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" @onclick="ReloadAsync">Try again</button>
+        </div>
+    }
+    else if (results is { Items.Count: > 0 } current)
+    {
+        <div class="listings-grid">
+            @foreach (var listing in current.Items)
+            {
+                <article class="listing-card" @key="listing.Id">
+                    @if (listing.CoverImageUrl is not null)
                     {
-                        <img src="@product.ImageUrl" alt="@product.Name" />
+                        <img src="@listing.CoverImageUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
                     }
 
                     <div class="listing-details">
-                        <span class="listing-category">
-                            @product.Category
-                        </span>
+                        <span class="listing-category">@listing.Category</span>
+                        <h3 class="text-break">@listing.Name</h3>
+                        <p class="text-break">@listing.Description</p>
 
-                        <h3>@product.Name</h3>
-
-                        <p>@product.Description</p>
+                        <details class="small mb-2">
+                            <summary>View details</summary>
+                            <div>Condition: @(listing.Condition == ListingCondition.LikeNew ? "Like new" : listing.Condition.ToString())</div>
+                        </details>
 
                         <div class="listing-bottom">
-                            <strong>@($"${product.Price:F2}")</strong>
-                            <a href="@($"/product/{product.Id}")" class="btn btn-primary">
-                             View Details
-                            </a>
+                            <strong>@($"${listing.Price:F2}")</strong>
+                            @if (buyerId is null)
+                            {
+                                <a class="btn btn-primary" href="@LoginUrl()" aria-label="Sign in to add @listing.Name to cart">Add to cart</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
+                                        disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
+                                    @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
+                                </button>
+                            }
                         </div>
                     </div>
+                </article>
+            }
+        </div>
 
-                </div>
+        @if (current.TotalCount > current.PageSize)
+        {
+            <nav class="d-flex align-items-center justify-content-center flex-wrap gap-3 mt-4" aria-label="Listing pages">
+                <button type="button" class="btn btn-outline-primary" disabled="@(current.Page == 1)"
+                        @onclick="() => LoadAsync(current.Page - 1)">Previous</button>
+                <span>Page @current.Page of @((current.TotalCount - 1) / current.PageSize + 1)</span>
+                <button type="button" class="btn btn-outline-primary"
+                        disabled="@((long)current.Page * current.PageSize >= current.TotalCount)"
+                        @onclick="() => LoadAsync(current.Page + 1)">Next</button>
+            </nav>
+        }
+    }
+    else
+    {
+        <p>No listings found. Try a different search or category.</p>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "search")]
+    private string? InitialSearch { get; set; }
+
+    [SupplyParameterFromQuery(Name = "category")]
+    private string? InitialCategory { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sort")]
+    private string? InitialSort { get; set; }
+
+    private IJSObjectReference? module;
+    private MarketplacePage? results;
+    private string? buyerId;
+    private string searchText = string.Empty;
+    private string appliedSearch = string.Empty;
+    private ListingCategory? category;
+    private string sort = "newest";
+    private HashSet<int> inCart = [];
+    private bool loading = true;
+    private bool loadFailed;
+    private bool adding;
+    private bool cartError;
+    private string? cartMessage;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            appliedSearch = searchText = InitialSearch is { Length: <= 200 } ? InitialSearch.Trim() : string.Empty;
+            category = Enum.TryParse<ListingCategory>(InitialCategory, out var value) && Enum.IsDefined(value) ? value : null;
+            sort = InitialSort is "newest" or "oldest" or "priceAsc" or "priceDesc" ? InitialSort : "newest";
+            buyerId = await Cart.GetBuyerIdAsync();
+            if (buyerId is not null)
+            {
+                inCart = (await Carts.GetItemsAsync(buyerId)).Select(item => item.Id).ToHashSet();
+            }
+
+            await ReloadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private Task SearchAsync()
+    {
+        appliedSearch = searchText.Trim();
+        return ReloadAsync();
+    }
+
+    private Task ClearSearchAsync()
+    {
+        searchText = string.Empty;
+        return SearchAsync();
+    }
+
+    private Task SelectCategoryAsync(ListingCategory? value)
+    {
+        category = value;
+        return ReloadAsync();
+    }
+
+    private Task ReloadAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        loading = true;
+        loadFailed = false;
+
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/marketplace.js");
+            results = await module.InvokeAsync<MarketplacePage>("getListings",
+                appliedSearch, category?.ToString() ?? string.Empty, sort, page);
+            if (results.Items.Count == 0 && page > 1)
+            {
+                var lastPage = Math.Max(1, (results.TotalCount - 1) / results.PageSize + 1);
+                results = await module.InvokeAsync<MarketplacePage>("getListings",
+                    appliedSearch, category?.ToString() ?? string.Empty, sort, lastPage);
             }
         }
+        catch (JSException)
+        {
+            loadFailed = true;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
 
-    </div>
+    private async Task AddAsync(MarketplaceListing listing)
+    {
+        if (adding || buyerId is null || inCart.Contains(listing.Id))
+        {
+            return;
+        }
 
-</div>
+        adding = true;
+        try
+        {
+            cartError = !await Carts.AddAsync(buyerId, listing.Id);
+            if (cartError)
+            {
+                cartMessage = "This listing is unavailable or belongs to you.";
+                return;
+            }
+
+            inCart.Add(listing.Id);
+            await Cart.RefreshAsync();
+            cartMessage = $"{listing.Name} added to your cart.";
+        }
+        finally
+        {
+            adding = false;
+        }
+    }
+
+    private string CategoryClass(ListingCategory? value) =>
+        category == value ? "category-button active" : "category-button";
+
+    private string LoginUrl()
+    {
+        var returnUrl = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["search"] = string.IsNullOrEmpty(appliedSearch) ? null : appliedSearch,
+            ["category"] = category?.ToString(),
+            ["sort"] = sort
+        });
+        return "/login?ReturnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(returnUrl));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser has already disconnected.
+            }
+        }
+    }
+}

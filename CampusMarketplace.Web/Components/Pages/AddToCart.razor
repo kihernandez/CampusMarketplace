@@ -1,0 +1,78 @@
+@page "/cart/add/{Id:int}"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject CartService Carts
+@inject CartState Cart
+@inject NavigationManager Navigation
+
+<PageTitle>Add to cart - CampusMarketplace</PageTitle>
+
+<div class="container py-5" style="max-width: 720px;">
+    <h1>Add to cart</h1>
+    @if (buyerId is not null)
+    {
+        @if (listing is null)
+        {
+            <p>This listing is no longer available.</p>
+        }
+        else
+        {
+            <h2 class="h4 text-break">@listing.Name</h2>
+            @if (listing.CoverImageUrl is not null)
+            {
+                <img src="@listing.CoverImageUrl" alt="" width="96" height="96"
+                     referrerpolicy="no-referrer" class="rounded object-fit-cover mb-2" />
+            }
+            <p>Price <strong>@listing.Price.ToString("N2")</strong></p>
+            @if (listing.CanBuy)
+            {
+                <button type="button" class="btn btn-primary" disabled="@adding" @onclick="AddAsync">Add to cart</button>
+            }
+            else
+            {
+                <p>You can only buy listings from other students.</p>
+            }
+        }
+    }
+    <a href="/cart" class="btn btn-outline-secondary">View cart</a>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private string? buyerId;
+    private CartListing? listing;
+    private bool adding;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        buyerId = await Cart.GetBuyerIdAsync();
+        listing = buyerId is null ? null : await Carts.GetAvailableListingAsync(buyerId, Id);
+    }
+
+    private async Task AddAsync()
+    {
+        if (adding || buyerId is null)
+        {
+            return;
+        }
+
+        adding = true;
+        try
+        {
+            if (await Carts.AddAsync(buyerId, Id))
+            {
+                await Cart.RefreshAsync();
+                Navigation.NavigateTo("/cart");
+            }
+            else
+            {
+                listing = await Carts.GetAvailableListingAsync(buyerId, Id);
+            }
+        }
+        finally
+        {
+            adding = false;
+        }
+    }
+}

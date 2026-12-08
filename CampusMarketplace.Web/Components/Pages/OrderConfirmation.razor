@@ -1,0 +1,45 @@
+@page "/orders/{Id:guid}/confirmation"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject CartService Carts
+@inject CartState Cart
+@inject NavigationManager Navigation
+
+<PageTitle>Order confirmation - CampusMarketplace</PageTitle>
+
+@if (order is not null)
+{
+    <div class="container py-5" style="max-width: 720px;">
+        <h1>Order confirmed</h1>
+        <p class="alert alert-success">Your demo order is complete. No payment was taken.</p>
+        <p class="text-break">Order number <strong>@order.Id</strong></p>
+        <h2 class="h4 mt-4">Purchased items</h2>
+        <ul class="list-group mb-3">
+            @foreach (var item in order.Items)
+            {
+                <li class="list-group-item d-flex justify-content-between gap-3">
+                    <span class="text-break">@item.Name</span>
+                    <span>@item.Price.ToString("N2")</span>
+                </li>
+            }
+        </ul>
+        <p class="fs-5">Total <strong>@order.Items.Sum(item => item.Price).ToString("N2")</strong></p>
+        <a href="/browse" class="btn btn-primary">Continue browsing</a>
+        <a href="/cart" class="btn btn-outline-secondary">View cart</a>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private DemoOrder? order;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var buyerId = await Cart.GetBuyerIdAsync();
+        order = buyerId is null ? null : await Carts.GetOrderAsync(buyerId, Id);
+        if (order is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

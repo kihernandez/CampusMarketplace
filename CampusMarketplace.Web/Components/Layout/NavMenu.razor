@@ -1,9 +1,5 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
-@using Microsoft.AspNetCore.Identity
-
-@inject SignInManager<IdentityUser> SignInManager
-@inject NavigationManager NavigationManager
 
 <header class="main-header">
     <div class="nav-container">
@@ -45,28 +41,18 @@
                         Dashboard
                     </NavLink>
 
-                    <EditForm Model="LogoutInput" FormName="logout" OnValidSubmit="HandleLogout">
+                    <form method="post" action="/logout">
+                        <AntiforgeryToken />
                         <button type="submit" class="nav-logout-button">
                             Logout
                         </button>
-                    </EditForm>
+                    </form>
                 </Authorized>
             </AuthorizeView>
+
+            <CartNavLink />
+
         </nav>
 
     </div>
 </header>
-
-@code {
-    private LogoutFormModel LogoutInput { get; set; } = new();
-
-    private async Task HandleLogout()
-    {
-        await SignInManager.SignOutAsync();
-        NavigationManager.NavigateTo("/", forceLoad: true);
-    }
-
-    private sealed class LogoutFormModel
-    {
-    }
-}

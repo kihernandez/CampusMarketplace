@@ -25,6 +25,9 @@ public sealed class ListingInput : IValidatableObject
 
     public Guid Version { get; set; }
 
+    [StringLength(ListingImageUrls.MaximumInputLength)]
+    public string? ImageUrls { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Price is decimal price && decimal.Round(price, 2) != price)

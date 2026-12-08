@@ -78,7 +78,10 @@ internal static class MarketplaceEndpoints
             : await ordered.Skip((int)offset).Take(size)
                 .Select(item => new MarketplaceListing(
                     item.Id, item.Name, item.Description, item.Price, item.Category, item.Condition, item.CreatedAt,
-                    item.Images.Any() ? "/api/listings/" + item.Id + "/image" : null))
+                    item.Images.OrderBy(image => image.Position)
+                        .Select(image => image.ExternalUrl ?? "/api/listings/" + item.Id + "/image").FirstOrDefault()
+                        ?? (item.ExternalCoverImageUrl != null ? "/api/listings/" + item.Id + "/image" : null),
+                    "/cart/add/" + item.Id))
                 .ToListAsync(cancellationToken);
 
         return Results.Ok(new MarketplacePage(items, pageNumber, size, totalCount));
@@ -87,21 +90,30 @@ internal static class MarketplaceEndpoints
     private static async Task<IResult> GetCoverImageAsync(
         int id, HttpContext context, ApplicationDbContext database, CancellationToken cancellationToken)
     {
-        var image = await AvailableListings(database)
+        var cover = await AvailableListings(database)
             .Where(item => item.Id == id)
-            .SelectMany(item => item.Images)
-            .OrderBy(item => item.Position)
-            .Select(item => new { item.Content, item.ContentType })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (image is null)
-        {
-            return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Listing image not found");
-        }
+            .Select(item => new
+            {
+                item.ExternalCoverImageUrl,
+                Image = item.Images.OrderBy(image => image.Position).FirstOrDefault()
+            })
+            .SingleOrDefaultAsync(cancellationToken);
 
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers.XContentTypeOptions = "nosniff";
-        return Results.File(image.Content, image.ContentType);
+        if (cover?.Image is { Content: not null, ContentType: not null } image)
+        {
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            return Results.File(image.Content, image.ContentType);
+        }
+
+        if (Uri.TryCreate(cover?.ExternalCoverImageUrl, UriKind.Absolute, out var url) &&
+            url.Scheme == Uri.UriSchemeHttps && url.Host == "images.unsplash.com" && url.IsDefaultPort &&
+            string.IsNullOrEmpty(url.UserInfo))
+        {
+            return Results.Redirect(url.AbsoluteUri);
+        }
+
+        return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Listing image not found");
     }
 
     private static IQueryable<Listing> AvailableListings(ApplicationDbContext database) =>
@@ -109,12 +121,12 @@ internal static class MarketplaceEndpoints
 
     private static IResult InvalidQuery(string parameter, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [parameter] = [message] });
-
-    private sealed record MarketplacePage(List<MarketplaceListing> Items, int Page, int PageSize, int TotalCount);
-
-    private sealed record MarketplaceListing(
-        int Id, string Name, string Description, decimal Price,
-        [property: JsonConverter(typeof(JsonStringEnumConverter<ListingCategory>))] ListingCategory Category,
-        [property: JsonConverter(typeof(JsonStringEnumConverter<ListingCondition>))] ListingCondition Condition,
-        DateTimeOffset CreatedAt, string? CoverImageUrl);
 }
+
+internal sealed record MarketplacePage(List<MarketplaceListing> Items, int Page, int PageSize, int TotalCount);
+
+internal sealed record MarketplaceListing(
+    int Id, string Name, string Description, decimal Price,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ListingCategory>))] ListingCategory Category,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ListingCondition>))] ListingCondition Condition,
+    DateTimeOffset CreatedAt, string? CoverImageUrl, string AddToCartUrl);

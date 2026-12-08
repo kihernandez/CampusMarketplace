@@ -1,0 +1,95 @@
+@page "/checkout"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject CartService Carts
+@inject CartState Cart
+@inject NavigationManager Navigation
+
+<PageTitle>Demo checkout - CampusMarketplace</PageTitle>
+
+<div class="container py-5" style="max-width: 720px;">
+    <h1>Demo checkout</h1>
+    <p>No payment details are needed. You won’t be charged.</p>
+    @if (changed)
+    {
+        <div class="alert alert-warning" role="alert">Your cart changed. Review it before placing your order.</div>
+    }
+
+    @if (items is null)
+    {
+        <p role="status">Loading your order…</p>
+    }
+    else if (items.Count == 0)
+    {
+        <p>Your cart is empty.</p>
+    }
+    else
+    {
+        <h2 class="h4 mt-4">Order review</h2>
+        <ul class="list-group mb-3">
+            @foreach (var item in items)
+            {
+                <li class="list-group-item d-flex justify-content-between gap-3">
+                    <span class="text-break">@item.Name</span>
+                    <span>@(item.CanBuy ? item.Price.ToString("N2") : "Unavailable")</span>
+                </li>
+            }
+        </ul>
+        <p class="fs-5">Total <strong>@items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("N2")</strong></p>
+        @if (items.All(item => item.CanBuy))
+        {
+            <button type="button" class="btn btn-primary" disabled="@submitting" @onclick="PlaceOrderAsync">
+                @(submitting ? "Placing order…" : "Place demo order")
+            </button>
+        }
+        else
+        {
+            <p>Remove unavailable items from your cart to continue.</p>
+        }
+    }
+    <a href="/cart" class="btn btn-outline-secondary">Back to cart</a>
+</div>
+
+@code {
+    private readonly Guid orderId = Guid.NewGuid();
+    private string? buyerId;
+    private List<CartListing>? items;
+    private bool submitting;
+    private bool changed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        buyerId = await Cart.GetBuyerIdAsync();
+        if (buyerId is not null)
+        {
+            items = await Carts.GetItemsAsync(buyerId);
+        }
+    }
+
+    private async Task PlaceOrderAsync()
+    {
+        if (submitting || buyerId is null || items is not { Count: > 0 } || items.Any(item => !item.CanBuy))
+        {
+            return;
+        }
+
+        submitting = true;
+        try
+        {
+            if (await Carts.CheckoutAsync(buyerId, orderId, items))
+            {
+                await Cart.RefreshAsync();
+                Navigation.NavigateTo($"/orders/{orderId}/confirmation");
+                return;
+            }
+
+            changed = true;
+            items = await Carts.GetItemsAsync(buyerId);
+            await Cart.RefreshAsync();
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+}
