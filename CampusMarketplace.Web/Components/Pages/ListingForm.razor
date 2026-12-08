@@ -2,9 +2,7 @@
 @attribute [ExcludeFromInteractiveRouting]
 @page "/listings/{Id:int}/edit"
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Mvc
 @attribute [Authorize]
-@attribute [RequestSizeLimit(ListingImageUpload.MaximumRequestBytes)]
 @inject ListingService Listings
 @inject NavigationManager Navigation
 
@@ -19,7 +17,7 @@
             <div class="alert alert-danger" role="alert">@errorMessage</div>
         }
 
-        <EditForm Model="Input" FormName="listing" OnValidSubmit="SaveAsync" enctype="multipart/form-data">
+        <EditForm Model="Input" FormName="listing" OnValidSubmit="SaveAsync">
             <DataAnnotationsValidator />
             <ValidationSummary />
             @if (Id.HasValue)
@@ -59,11 +57,12 @@
                 <label for="listing-condition" class="form-label">Condition</label>
                 <InputSelect id="listing-condition" class="form-select" @bind-Value="Input.Condition">
                     <option value="">Select a condition</option>
-                    <option value="New">New</option>
-                    <option value="LikeNew">Like new</option>
-                    <option value="Good">Good</option>
-                    <option value="Fair">Fair</option>
-                    <option value="Poor">Poor</option>
+                    @foreach (var condition in Enum.GetValues<ListingCondition>())
+                    {
+                        <option value="@condition" selected="@(Input.Condition == condition)">
+                            @(condition == ListingCondition.LikeNew ? "Like new" : condition.ToString())
+                        </option>
+                    }
                 </InputSelect>
                 <ValidationMessage For="@(() => Input.Condition)" />
             </div>
@@ -81,19 +80,21 @@
                 @if (hasImage)
                 {
                     <div class="d-flex flex-wrap gap-2 mb-3">
-                        @foreach (var imageId in imageIds)
+                        @foreach (var imageUrl in imageUrls)
                         {
-                            <img src="/listings/@Id/image/@imageId" alt="Current listing image" width="96" height="96"
-                                 class="rounded object-fit-cover" />
+                            <img src="@imageUrl" alt="Current listing image" width="96" height="96"
+                                 referrerpolicy="no-referrer" class="rounded object-fit-cover" />
                         }
                     </div>
                 }
-                <label for="listing-images" class="form-label">@(hasImage ? "Replace images" : "Listing images (required)")</label>
-                <input type="file" id="listing-images" name="images" class="form-control" multiple
-                       data-image-previews="listing-image-previews" data-maximum-images="@ListingImageUpload.MaximumImages"
-                       accept="image/jpeg,image/png" required="@(!hasImage)" aria-describedby="listing-image-help" />
+                <label for="listing-images" class="form-label">@(hasImage ? "Replacement image URLs" : "Image URLs (required)")</label>
+                <InputTextArea id="listing-images" class="form-control" rows="3" @bind-Value="Input.ImageUrls"
+                               maxlength="@ListingImageUrls.MaximumInputLength" required="@(!hasImage)"
+                               data-image-previews="listing-image-previews" data-maximum-images="@ListingImageUrls.MaximumImages"
+                               aria-describedby="listing-image-help" />
+                <ValidationMessage For="@(() => Input.ImageUrls)" />
                 <div id="listing-image-help" class="form-text">
-                    Select up to @ListingImageUpload.MaximumImages JPEG or PNG images, up to 2 MB each. The first image is the cover.
+                    Paste up to @ListingImageUrls.MaximumImages direct HTTPS image links, one per line. The first image is the cover.
                     @if (hasImage)
                     {
                         <span>Leave this empty to keep your current images.</span>
@@ -123,8 +124,8 @@
     private ListingInput? Input { get; set; }
 
     private string heading => Id.HasValue ? "Edit listing" : "Create a listing";
-    private IReadOnlyList<int> imageIds = [];
-    private bool hasImage => imageIds.Count > 0;
+    private IReadOnlyList<string> imageUrls = [];
+    private bool hasImage => imageUrls.Count > 0;
     private bool missing;
     private string? errorMessage;
 
@@ -143,7 +144,7 @@
             return;
         }
 
-        imageIds = listing.ImageIds;
+        imageUrls = listing.Gallery;
         Input ??= new ListingInput
         {
             Name = listing.Name,
@@ -163,18 +164,29 @@
             return;
         }
 
-        var form = await Context.Request.ReadFormAsync(Context.RequestAborted);
-        var (images, imageError) = await ListingImageUpload.ReadAsync(form.Files.GetFiles("images"), Context.RequestAborted);
-        if (imageError is not null)
+        var links = Input.ImageUrls?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+        if (links.Length > ListingImageUrls.MaximumImages)
         {
-            errorMessage = imageError;
+            errorMessage = $"Enter up to {ListingImageUrls.MaximumImages} image URLs.";
             return;
         }
 
-        if (images.Count == 0 && !hasImage)
+        if (links.Length == 0 && !hasImage)
         {
-            errorMessage = "Choose at least one image for this listing.";
+            errorMessage = "Enter at least one image URL for this listing.";
             return;
+        }
+
+        var images = new List<ListingImage>(links.Length);
+        foreach (var link in links)
+        {
+            if (!ListingImageUrls.TryNormalize(link, out var url))
+            {
+                errorMessage = "Use direct HTTPS image URLs without credentials.";
+                return;
+            }
+
+            images.Add(new ListingImage { Position = images.Count, ExternalUrl = url });
         }
 
         if (Id is int id)

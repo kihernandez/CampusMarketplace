@@ -169,6 +169,7 @@
 
 .listing-bottom {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
@@ -188,6 +189,10 @@
     border-radius: 6px;
     padding: 9px 12px;
     cursor: pointer;
+}
+
+.listing-bottom button:disabled {
+    cursor: default;
 }
 
 /* Tablet Responsive */

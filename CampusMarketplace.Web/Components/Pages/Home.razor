@@ -1,10 +1,6 @@
 ﻿@page "/"
 
-@using CampusMarketplace.Web.Data
-@using CampusMarketplace.Web.Models
-@using Microsoft.EntityFrameworkCore
-
-@inject ApplicationDbContext DbContext
+@inject IJSRuntime JS
 
 <PageTitle>Campus Marketplace - Home</PageTitle>
 
@@ -96,20 +92,26 @@
 
         @if (isLoading)
         {
-            <p>Loading recently added items...</p>
+            <p role="status">Loading recently added items…</p>
         }
-        else if (recentProducts.Count > 0)
+        else if (loadFailed)
+        {
+            <p role="alert">Recently added items could not be loaded.</p>
+            <button type="button" class="btn btn-outline-primary" @onclick="LoadRecentAsync">Try again</button>
+        }
+        else if (recentListings.Count > 0)
         {
             <div class="row g-4">
 
-                @foreach (var product in recentProducts)
+                @foreach (var listing in recentListings)
                 {
-                    <div class="col-sm-6 col-lg-3" @key="product.Id">
+                    <div class="col-sm-6 col-lg-3" @key="listing.Id">
                         <div class="home-product-card">
 
-                            @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                            @if (listing.CoverImageUrl is not null)
                             {
-                                <img src="@product.ImageUrl" alt="@product.Name" class="home-product-image" />
+                                <img src="@listing.CoverImageUrl" alt="" class="home-product-image"
+                                     referrerpolicy="no-referrer" loading="lazy" />
                             }
                             else
                             {
@@ -121,24 +123,25 @@
                             <div class="home-product-details">
 
                                 <span class="home-product-category">
-                                    @product.Category
+                                    @listing.Category
                                 </span>
 
-                                <h3>@product.Name</h3>
+                                <h3>@listing.Name</h3>
 
                                 <p>
-                                    @(product.Description?.Length > 85
-                                        ? product.Description[..85] + "..."
-                                        : product.Description)
+                                    @(listing.Description.Length > 85
+                                        ? listing.Description[..85] + "…"
+                                        : listing.Description)
                                 </p>
 
                                 <div class="home-product-bottom">
                                     <strong>
-                                        K @product.Price.ToString("N2")
+                                        @($"${listing.Price:F2}")
                                     </strong>
 
-                                    <a href="@($"/product/{product.Id}")" class="btn btn-primary btn-sm">
-                                        View Details
+                                    <a href="@listing.AddToCartUrl" class="btn btn-primary btn-sm"
+                                       aria-label="Add @listing.Name to cart">
+                                        Add to cart
                                     </a>
                                 </div>
 
@@ -158,10 +161,9 @@
 
                 <p>
                     Be the first student to list an item on the marketplace.
-                    Your recently added products will appear here.
                 </p>
 
-                <a href="/sell" class="btn btn-primary">
+                <a href="/create-listing" class="btn btn-primary">
                     Start Selling
                 </a>
             </div>
@@ -186,19 +188,33 @@
 </div>
 
 @code {
-    private List<Product> recentProducts = new();
+    private IReadOnlyList<MarketplaceListing> recentListings = [];
     private bool isLoading = true;
+    private bool loadFailed;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            await LoadRecentAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadRecentAsync()
+    {
+        isLoading = true;
+        loadFailed = false;
+
         try
         {
-            recentProducts = await DbContext.Products
-                .AsNoTracking()
-                .OrderByDescending(p => p.CreatedAt)
-                .ThenByDescending(p => p.Id)
-                .Take(4)
-                .ToListAsync();
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/marketplace.js");
+            var page = await module.InvokeAsync<MarketplacePage>("getListings", "", "", "newest", 1, 4);
+            recentListings = page.Items;
+        }
+        catch (JSException)
+        {
+            loadFailed = true;
         }
         finally
         {

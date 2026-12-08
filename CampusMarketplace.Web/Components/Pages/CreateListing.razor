@@ -10,7 +10,6 @@
 @attribute [Authorize]
 
 @inject ApplicationDbContext DbContext
-@inject IWebHostEnvironment Environment
 @inject NavigationManager Navigation
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
@@ -63,21 +62,16 @@
         </div>
 
         <div class="mb-4">
-            <label class="form-label">Product Image</label>
-
-            <InputFile OnChange="HandleImageSelected" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
-
-            <small class="text-muted">
-                Optional. Accepted formats: JPG, PNG and WEBP.
-                Maximum size: 5 MB.
-            </small>
-
-            @if (!string.IsNullOrWhiteSpace(selectedFileName))
-            {
-                <p class="text-success mt-2">
-                    Selected image: @selectedFileName
-                </p>
-            }
+            <label for="product-image-url" class="form-label">Product image URL</label>
+            <InputText id="product-image-url" @bind-Value="newProduct.ImageUrl" class="form-control"
+                       type="url" maxlength="@ListingImageUrls.MaximumUrlLength" placeholder="https://…"
+                       data-image-previews="product-image-preview" data-maximum-images="1"
+                       aria-describedby="product-image-help" />
+            <div id="product-image-help" class="form-text">Optional. Paste a direct HTTPS link to the image.</div>
+            <div id="product-image-preview" class="mt-3" hidden>
+                <p class="small mb-2" data-preview-status role="status"></p>
+                <div class="d-flex flex-wrap gap-2" data-preview-images></div>
+            </div>
         </div>
 
         @if (!string.IsNullOrWhiteSpace(message))
@@ -101,51 +95,10 @@
 @code {
     private Product newProduct = new();
 
-    private IBrowserFile? selectedImage;
-    private string selectedFileName = string.Empty;
     private string message = string.Empty;
 
     private bool isSubmitting;
     private bool isError;
-
-    private const long MaxImageSize = 5 * 1024 * 1024;
-
-    private void HandleImageSelected(InputFileChangeEventArgs e)
-    {
-        message = string.Empty;
-        isError = false;
-        selectedImage = null;
-        selectedFileName = string.Empty;
-
-        var file = e.File;
-
-        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
-
-        var allowedExtensions = new[]
-        {
-            ".jpg",
-            ".jpeg",
-            ".png",
-            ".webp"
-        };
-
-        if (!allowedExtensions.Contains(extension))
-        {
-            message = "Please select a JPG, JPEG, PNG or WEBP image.";
-            isError = true;
-            return;
-        }
-
-        if (file.Size > MaxImageSize)
-        {
-            message = "The image must be smaller than 5 MB.";
-            isError = true;
-            return;
-        }
-
-        selectedImage = file;
-        selectedFileName = file.Name;
-    }
 
     private async Task CreateListingAsync()
     {
@@ -174,30 +127,20 @@
             // Assign ownership to the logged-in seller.
             newProduct.SellerId = sellerId;
 
-            // Upload the selected image.
-            if (selectedImage is not null)
+            if (!string.IsNullOrWhiteSpace(newProduct.ImageUrl))
             {
-                var extension = Path.GetExtension(selectedImage.Name)
-                    .ToLowerInvariant();
+                if (!ListingImageUrls.TryNormalize(newProduct.ImageUrl, out var url))
+                {
+                    message = "Use a direct HTTPS image URL without credentials.";
+                    isError = true;
+                    return;
+                }
 
-                var uploadsFolder = Path.Combine(
-                    Environment.WebRootPath ??
-                    Path.Combine(Environment.ContentRootPath, "wwwroot"),
-                    "uploads");
-
-                Directory.CreateDirectory(uploadsFolder);
-
-                var fileName = $"{Guid.NewGuid()}{extension}";
-                var filePath = Path.Combine(uploadsFolder, fileName);
-
-                await using var fileStream = new FileStream(
-                    filePath,
-                    FileMode.Create);
-
-                await selectedImage.OpenReadStream(MaxImageSize)
-                    .CopyToAsync(fileStream);
-
-                newProduct.ImageUrl = $"/uploads/{fileName}";
+                newProduct.ImageUrl = url;
+            }
+            else
+            {
+                newProduct.ImageUrl = null;
             }
 
             // Save the product to the database.

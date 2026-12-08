@@ -44,7 +44,7 @@ Example response
 
 `totalCount` counts all matches before pagination. Searches without matches and pages past the end return an empty `items` array. Invalid query values return HTTP 400.
 
-Use `coverImageUrl` as an image source relative to the API origin. It is `null` when a listing has no image. The image endpoint returns HTTP 404 when the image is missing or the listing is no longer available.
+Use `coverImageUrl` as the image source. It can be an absolute HTTPS URL or a path relative to the API origin. It is `null` when a listing has no image. The image endpoint returns HTTP 404 when the image is missing or the listing is no longer available.
 
 Use `addToCartUrl` for the listing card’s **Add to cart** link. It opens a confirmation screen and prompts signed-out buyers to log in. The buyer’s cart and demo checkout are available at `/cart` and `/checkout`.
 

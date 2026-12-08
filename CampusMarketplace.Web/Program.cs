@@ -89,7 +89,7 @@ app.MapGet(
             id,
             imageId);
 
-        if (image is null)
+        if (image is not { Content: not null, ContentType: not null })
         {
             return Results.NotFound();
         }

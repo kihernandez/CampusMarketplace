@@ -18,7 +18,10 @@ public sealed class CartService(IDbContextFactory<ApplicationDbContext> factory)
             .OrderBy(item => item.ListingId)
             .Select(item => new CartListing(item.ListingId, item.Listing.Name, item.Listing.Price,
                 item.Listing.Availability == ListingAvailability.Available && item.Listing.OwnerId != buyerId,
-                item.Listing.Images.Any(), item.Listing.Version))
+                item.Listing.Images.OrderBy(image => image.Position)
+                    .Select(image => image.ExternalUrl ?? "/api/listings/" + item.ListingId + "/image").FirstOrDefault()
+                    ?? (item.Listing.ExternalCoverImageUrl != null ? "/api/listings/" + item.ListingId + "/image" : null),
+                item.Listing.Version))
             .ToListAsync();
     }
 
@@ -28,7 +31,10 @@ public sealed class CartService(IDbContextFactory<ApplicationDbContext> factory)
         return await database.Listings.AsNoTracking()
             .Where(item => item.Id == listingId && item.Availability == ListingAvailability.Available)
             .Select(item => new CartListing(item.Id, item.Name, item.Price, item.OwnerId != buyerId,
-                item.Images.Any(), item.Version))
+                item.Images.OrderBy(image => image.Position)
+                    .Select(image => image.ExternalUrl ?? "/api/listings/" + item.Id + "/image").FirstOrDefault()
+                    ?? (item.ExternalCoverImageUrl != null ? "/api/listings/" + item.Id + "/image" : null),
+                item.Version))
             .SingleOrDefaultAsync();
     }
 
@@ -140,4 +146,4 @@ public sealed class CartService(IDbContextFactory<ApplicationDbContext> factory)
             """);
 }
 
-public sealed record CartListing(int Id, string Name, decimal Price, bool CanBuy, bool HasImage, Guid Version);
+public sealed record CartListing(int Id, string Name, decimal Price, bool CanBuy, string? CoverImageUrl, Guid Version);

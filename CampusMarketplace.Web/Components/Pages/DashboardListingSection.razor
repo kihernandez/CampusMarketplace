@@ -12,9 +12,9 @@
                 <div class="col">
                     <article class="card h-100">
                         <div class="card-body d-flex flex-column">
-                            @if (item.HasImage)
+                            @if (item.CoverImageUrl is not null)
                             {
-                                <img src="/listings/@item.Id/image" alt="" width="96" height="96"
+                                <img src="@item.CoverImageUrl" alt="" width="96" height="96" referrerpolicy="no-referrer"
                                      class="rounded object-fit-cover mb-3" loading="lazy" />
                             }
                             <h3 class="h5 text-break">@item.Name</h3>

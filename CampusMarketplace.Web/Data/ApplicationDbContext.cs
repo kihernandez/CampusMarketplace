@@ -1,5 +1,6 @@
 
 using CampusMarketplace.Web.Models;
+using CampusMarketplace.Web.Listings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -116,6 +117,7 @@ public class ApplicationDbContext : IdentityDbContext
 
         listing.Property(item => item.Name).HasMaxLength(120);
         listing.Property(item => item.Description).HasMaxLength(2000);
+        listing.Property(item => item.ExternalCoverImageUrl).HasMaxLength(2048);
         listing.Property(item => item.Price).HasPrecision(10, 2);
         listing.Property(item => item.Version).IsConcurrencyToken();
 
@@ -132,6 +134,7 @@ public class ApplicationDbContext : IdentityDbContext
             .IsUnique();
 
         image.Property(item => item.ContentType).HasMaxLength(32);
+        image.Property(item => item.ExternalUrl).HasMaxLength(ListingImageUrls.MaximumUrlLength);
         listing.HasMany(item => item.Images)
             .WithOne()
             .HasForeignKey(item => item.ListingId);

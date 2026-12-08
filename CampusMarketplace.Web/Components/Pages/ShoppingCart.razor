@@ -23,9 +23,10 @@
             @foreach (var item in items)
             {
                 <li @key="item.Id" class="list-group-item d-flex flex-wrap align-items-center gap-3">
-                    @if (item.CanBuy && item.HasImage)
+                    @if (item.CanBuy && item.CoverImageUrl is not null)
                     {
-                        <img src="/api/listings/@item.Id/image" alt="" width="56" height="56" class="rounded object-fit-cover" />
+                        <img src="@item.CoverImageUrl" alt="" width="56" height="56"
+                             referrerpolicy="no-referrer" class="rounded object-fit-cover" />
                     }
                     <div class="flex-grow-1">
                         <div class="fw-semibold text-break">@item.Name</div>

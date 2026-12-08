@@ -18,9 +18,10 @@
         else
         {
             <h2 class="h4 text-break">@listing.Name</h2>
-            @if (listing.HasImage)
+            @if (listing.CoverImageUrl is not null)
             {
-                <img src="/api/listings/@Id/image" alt="" width="96" height="96" class="rounded object-fit-cover mb-2" />
+                <img src="@listing.CoverImageUrl" alt="" width="96" height="96"
+                     referrerpolicy="no-referrer" class="rounded object-fit-cover mb-2" />
             }
             <p>Price <strong>@listing.Price.ToString("N2")</strong></p>
             @if (listing.CanBuy)

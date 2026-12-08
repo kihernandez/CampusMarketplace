@@ -33,7 +33,7 @@
             <div class="col-md-6">
                 @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
                 {
-                    <img src="@product.ImageUrl" alt="@product.Name" class="img-fluid rounded shadow-sm w-100"
+                    <img src="@product.ImageUrl" alt="@product.Name" referrerpolicy="no-referrer" class="img-fluid rounded shadow-sm w-100"
                          style="max-height: 450px; object-fit: cover;" />
                 }
                 else
