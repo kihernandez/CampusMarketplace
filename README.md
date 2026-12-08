@@ -46,7 +46,7 @@ Example response
 
 Use `coverImageUrl` as the image source. It can be an absolute HTTPS URL or a path relative to the API origin. It is `null` when a listing has no image. The image endpoint returns HTTP 404 when the image is missing or the listing is no longer available.
 
-Use `addToCartUrl` for the listing card’s **Add to cart** link. It opens a confirmation screen and prompts signed-out buyers to log in. The buyer’s cart and demo checkout are available at `/cart` and `/checkout`.
+Use `addToCartUrl` for a link to add a listing to the cart. The cart at `/cart` supports guests and signed-in buyers. A guest cart is saved in the browser, and available items are carried over when the buyer signs in. The demo checkout at `/checkout` requires sign-in.
 
 CampusMarketplace is a Blazor-based student marketplace designed to help university students buy, sell, and exchange textbooks, furniture, electronics, and other campus essentials. The application provides a central platform where students can connect with other members of their university community, find affordable items, and give used products a second life.
 

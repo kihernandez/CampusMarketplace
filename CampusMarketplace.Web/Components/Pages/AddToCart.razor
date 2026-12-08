@@ -1,6 +1,4 @@
 @page "/cart/add/{Id:int}"
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize]
 @inject CartService Carts
 @inject CartState Cart
 @inject NavigationManager Navigation
@@ -9,7 +7,7 @@
 
 <div class="container py-5" style="max-width: 720px;">
     <h1>Add to cart</h1>
-    @if (buyerId is not null)
+    @if (loaded)
     {
         @if (listing is null)
         {
@@ -34,6 +32,10 @@
             }
         }
     }
+    @if (isFull)
+    {
+        <p class="text-danger" role="status">Guest carts can hold up to @CartState.GuestLimit items.</p>
+    }
     <a href="/cart" class="btn btn-outline-secondary">View cart</a>
 </div>
 
@@ -43,16 +45,20 @@
     private string? buyerId;
     private CartListing? listing;
     private bool adding;
+    private bool loaded;
+    private bool isFull;
 
     protected override async Task OnParametersSetAsync()
     {
         buyerId = await Cart.GetBuyerIdAsync();
-        listing = buyerId is null ? null : await Carts.GetAvailableListingAsync(buyerId, Id);
+        listing = await Carts.GetAvailableListingAsync(buyerId, Id);
+        loaded = true;
+        isFull = false;
     }
 
     private async Task AddAsync()
     {
-        if (adding || buyerId is null)
+        if (adding)
         {
             return;
         }
@@ -60,10 +66,14 @@
         adding = true;
         try
         {
-            if (await Carts.AddAsync(buyerId, Id))
+            var result = await Cart.AddAsync(Id);
+            if (result == CartAddResult.Added)
             {
-                await Cart.RefreshAsync();
                 Navigation.NavigateTo("/cart");
+            }
+            else if (result == CartAddResult.Full)
+            {
+                isFull = true;
             }
             else
             {

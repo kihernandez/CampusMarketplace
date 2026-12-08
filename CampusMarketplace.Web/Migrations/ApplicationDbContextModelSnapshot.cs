@@ -108,6 +108,9 @@ namespace CampusMarketplace.Web.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.Property<int?>("LegacyProductId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -129,6 +132,9 @@ namespace CampusMarketplace.Web.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LegacyProductId")
+                        .IsUnique();
 
                     b.HasIndex("OwnerId", "Availability");
 

@@ -4,6 +4,7 @@ public sealed class Listing
 {
     public int Id { get; set; }
     public string OwnerId { get; set; } = string.Empty;
+    public int? LegacyProductId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public decimal Price { get; set; }
@@ -42,7 +43,8 @@ public enum ListingCondition
     LikeNew,
     Good,
     Fair,
-    Poor
+    Poor,
+    Unspecified
 }
 
 public enum ListingAvailability

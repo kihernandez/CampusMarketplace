@@ -1,7 +1,4 @@
 @page "/cart"
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize]
-@inject CartService Carts
 @inject CartState Cart
 
 <PageTitle>Shopping cart - CampusMarketplace</PageTitle>
@@ -44,7 +41,14 @@
         <p class="fs-5">Total <strong>@items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("N2")</strong></p>
         @if (items.All(item => item.CanBuy))
         {
-            <a href="/checkout" class="btn btn-primary">Proceed to checkout</a>
+            @if (buyerId is null)
+            {
+                <a href="/login?ReturnUrl=%2Fcheckout" class="btn btn-primary">Sign in to checkout</a>
+            }
+            else
+            {
+                <a href="/checkout" class="btn btn-primary">Proceed to checkout</a>
+            }
         }
         else
         {
@@ -58,18 +62,19 @@
     private List<CartListing>? items;
     private bool removing;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        buyerId = await Cart.GetBuyerIdAsync();
-        if (buyerId is not null)
+        if (firstRender)
         {
-            items = await Carts.GetItemsAsync(buyerId);
+            buyerId = await Cart.GetBuyerIdAsync();
+            items = await Cart.GetItemsAsync();
+            StateHasChanged();
         }
     }
 
     private async Task RemoveAsync(int id)
     {
-        if (removing || buyerId is null)
+        if (removing)
         {
             return;
         }
@@ -77,9 +82,8 @@
         removing = true;
         try
         {
-            await Carts.RemoveAsync(buyerId, id);
-            items = await Carts.GetItemsAsync(buyerId);
-            await Cart.RefreshAsync();
+            await Cart.RemoveAsync(id);
+            items = await Cart.GetItemsAsync();
         }
         finally
         {

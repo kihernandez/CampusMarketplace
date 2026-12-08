@@ -230,7 +230,8 @@
 
             // Delete only locally uploaded images.
             if (!string.IsNullOrWhiteSpace(imageUrl) &&
-                imageUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase))
+                imageUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) &&
+                !await DbContext.ListingImages.AnyAsync(image => image.ExternalUrl == imageUrl))
             {
                 var uploadsFolder = Path.Combine(
                     Environment.WebRootPath ??

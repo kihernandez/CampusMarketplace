@@ -6,6 +6,7 @@ using CampusMarketplace.Web.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -117,6 +118,16 @@ app.MapPost("/logout", async (
 }).RequireAuthorization();
 
 app.MapStaticAssets();
+
+var legacyUploads = Path.Combine(app.Environment.WebRootPath, "uploads");
+if (Directory.Exists(legacyUploads))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(legacyUploads),
+        RequestPath = "/uploads"
+    });
+}
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

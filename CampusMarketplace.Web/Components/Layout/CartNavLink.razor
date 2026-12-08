@@ -13,6 +13,10 @@
         await Cart.RefreshAsync();
     }
 
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender
+        ? Cart.InitializeAsync()
+        : Task.CompletedTask;
+
     private void OnCartChanged() => _ = InvokeAsync(StateHasChanged);
 
     public void Dispose() => Cart.Changed -= OnCartChanged;

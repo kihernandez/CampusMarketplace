@@ -122,6 +122,7 @@ public class ApplicationDbContext : IdentityDbContext
         listing.Property(item => item.Version).IsConcurrencyToken();
 
         listing.HasIndex(item => new { item.OwnerId, item.Availability });
+        listing.HasIndex(item => item.LegacyProductId).IsUnique();
 
         listing.HasOne<IdentityUser>()
             .WithMany()

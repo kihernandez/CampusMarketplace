@@ -25,18 +25,36 @@ public sealed class CartService(IDbContextFactory<ApplicationDbContext> factory)
             .ToListAsync();
     }
 
-    public async Task<CartListing?> GetAvailableListingAsync(string buyerId, int listingId)
+    public async Task<List<CartListing>> GetGuestItemsAsync(int[] listingIds)
+    {
+        if (listingIds.Length == 0)
+        {
+            return [];
+        }
+
+        await using var database = await factory.CreateDbContextAsync();
+        var items = await ProjectListings(database.Listings.AsNoTracking().Where(item => listingIds.Contains(item.Id)), null)
+            .ToDictionaryAsync(item => item.Id);
+        return listingIds.Select(id => items.TryGetValue(id, out var item)
+            ? item
+            : new CartListing(id, "Removed listing", 0, false, null, Guid.Empty)).ToList();
+    }
+
+    public async Task<CartListing?> GetAvailableListingAsync(string? buyerId, int listingId)
     {
         await using var database = await factory.CreateDbContextAsync();
-        return await database.Listings.AsNoTracking()
-            .Where(item => item.Id == listingId && item.Availability == ListingAvailability.Available)
-            .Select(item => new CartListing(item.Id, item.Name, item.Price, item.OwnerId != buyerId,
+        return await ProjectListings(database.Listings.AsNoTracking()
+                .Where(item => item.Id == listingId && item.Availability == ListingAvailability.Available), buyerId)
+            .SingleOrDefaultAsync();
+    }
+
+    private static IQueryable<CartListing> ProjectListings(IQueryable<Listing> listings, string? buyerId) =>
+        listings.Select(item => new CartListing(item.Id, item.Name, item.Price,
+                item.Availability == ListingAvailability.Available && (buyerId == null || item.OwnerId != buyerId),
                 item.Images.OrderBy(image => image.Position)
                     .Select(image => image.ExternalUrl ?? "/api/listings/" + item.Id + "/image").FirstOrDefault()
                     ?? (item.ExternalCoverImageUrl != null ? "/api/listings/" + item.Id + "/image" : null),
-                item.Version))
-            .SingleOrDefaultAsync();
-    }
+                item.Version));
 
     public async Task<bool> AddAsync(string buyerId, int listingId)
     {

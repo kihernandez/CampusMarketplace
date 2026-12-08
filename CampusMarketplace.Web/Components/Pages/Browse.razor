@@ -1,8 +1,6 @@
 @page "/browse"
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@inject NavigationManager Navigation
-@inject CartService Carts
 @inject CartState Cart
 
 <PageTitle>Browse Marketplace</PageTitle>
@@ -88,17 +86,10 @@
 
                         <div class="listing-bottom">
                             <strong>@($"${listing.Price:F2}")</strong>
-                            @if (buyerId is null)
-                            {
-                                <a class="btn btn-primary" href="@LoginUrl()" aria-label="Sign in to add @listing.Name to cart">Add to cart</a>
-                            }
-                            else
-                            {
-                                <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
-                                        disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
-                                    @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
-                                </button>
-                            }
+                            <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
+                                    disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
+                                @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
+                            </button>
                         </div>
                     </div>
                 </article>
@@ -135,7 +126,6 @@
 
     private IJSObjectReference? module;
     private MarketplacePage? results;
-    private string? buyerId;
     private string searchText = string.Empty;
     private string appliedSearch = string.Empty;
     private ListingCategory? category;
@@ -154,11 +144,7 @@
             appliedSearch = searchText = InitialSearch is { Length: <= 200 } ? InitialSearch.Trim() : string.Empty;
             category = Enum.TryParse<ListingCategory>(InitialCategory, out var value) && Enum.IsDefined(value) ? value : null;
             sort = InitialSort is "newest" or "oldest" or "priceAsc" or "priceDesc" ? InitialSort : "newest";
-            buyerId = await Cart.GetBuyerIdAsync();
-            if (buyerId is not null)
-            {
-                inCart = (await Carts.GetItemsAsync(buyerId)).Select(item => item.Id).ToHashSet();
-            }
+            inCart = (await Cart.GetItemsAsync()).Select(item => item.Id).ToHashSet();
 
             await ReloadAsync();
             StateHasChanged();
@@ -214,7 +200,7 @@
 
     private async Task AddAsync(MarketplaceListing listing)
     {
-        if (adding || buyerId is null || inCart.Contains(listing.Id))
+        if (adding || inCart.Contains(listing.Id))
         {
             return;
         }
@@ -222,15 +208,17 @@
         adding = true;
         try
         {
-            cartError = !await Carts.AddAsync(buyerId, listing.Id);
+            var result = await Cart.AddAsync(listing.Id);
+            cartError = result != CartAddResult.Added;
             if (cartError)
             {
-                cartMessage = "This listing is unavailable or belongs to you.";
+                cartMessage = result == CartAddResult.Full
+                    ? $"Guest carts can hold up to {CartState.GuestLimit} items."
+                    : "This listing is unavailable or belongs to you.";
                 return;
             }
 
             inCart.Add(listing.Id);
-            await Cart.RefreshAsync();
             cartMessage = $"{listing.Name} added to your cart.";
         }
         finally
@@ -241,17 +229,6 @@
 
     private string CategoryClass(ListingCategory? value) =>
         category == value ? "category-button active" : "category-button";
-
-    private string LoginUrl()
-    {
-        var returnUrl = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
-        {
-            ["search"] = string.IsNullOrEmpty(appliedSearch) ? null : appliedSearch,
-            ["category"] = category?.ToString(),
-            ["sort"] = sort
-        });
-        return "/login?ReturnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(returnUrl));
-    }
 
     public async ValueTask DisposeAsync()
     {

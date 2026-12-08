@@ -57,12 +57,13 @@
     private bool submitting;
     private bool changed;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        buyerId = await Cart.GetBuyerIdAsync();
-        if (buyerId is not null)
+        if (firstRender)
         {
-            items = await Carts.GetItemsAsync(buyerId);
+            buyerId = await Cart.GetBuyerIdAsync();
+            items = await Cart.GetItemsAsync();
+            StateHasChanged();
         }
     }
 
