@@ -162,6 +162,128 @@ namespace CampusMarketplace.Web.Migrations
                     b.ToTable("ListingImages");
                 });
 
+            modelBuilder.Entity("CampusMarketplace.Web.Models.Product", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("SellerId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Products");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Category = "Textbooks",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Programming and software development study book.",
+                            ImageUrl = "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600",
+                            Name = "Programming Textbook",
+                            Price = 25.00m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Category = "Electronics",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Reliable laptop suitable for student assignments.",
+                            ImageUrl = "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600",
+                            Name = "Laptop Computer",
+                            Price = 350.00m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Category = "Accessories",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Spacious backpack for books and everyday essentials.",
+                            ImageUrl = "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600",
+                            Name = "Student Backpack",
+                            Price = 18.00m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Category = "Electronics",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Comfortable headphones for studying and listening.",
+                            ImageUrl = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600",
+                            Name = "Wireless Headphones",
+                            Price = 30.00m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Category = "Electronics",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Useful calculator for mathematics and science students.",
+                            ImageUrl = "https://images.unsplash.com/photo-1587145820266-a5951ee6f620?w=600",
+                            Name = "Scientific Calculator",
+                            Price = 22.00m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Category = "Accessories",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Essential stationery supplies for everyday study.",
+                            ImageUrl = "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=600",
+                            Name = "Study Stationery Set",
+                            Price = 15.00m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Category = "Electronics",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Computer accessories for studying and productivity.",
+                            ImageUrl = "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600",
+                            Name = "Keyboard and Mouse",
+                            Price = 28.00m
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Category = "Textbooks",
+                            CreatedAt = new DateTime(2026, 12, 4, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Study resource for business and management students.",
+                            ImageUrl = "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600",
+                            Name = "Business Studies Book",
+                            Price = 20.00m
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")

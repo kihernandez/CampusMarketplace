@@ -1,0 +1,168 @@
+@using CampusMarketplace.Web.Data
+@using CampusMarketplace.Web.Models
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.EntityFrameworkCore
+@page "/browse"
+@inject ApplicationDbContext DbContext
+
+@code {
+    private List<Product> products = new();
+    private bool isLoading = true;
+
+    private string searchText = "";
+    private string appliedSearch = "";
+    private string selectedCategory = "All Items";
+
+    protected override async Task OnInitializedAsync()
+    {
+        products = await DbContext.Products
+            .AsNoTracking()
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .ToListAsync();
+
+        isLoading = false;
+    }
+
+    private IEnumerable<Product> FilteredProducts =>
+        products.Where(product =>
+        {
+            bool matchesCategory =
+                selectedCategory == "All Items" ||
+                product.Category.Equals(
+                    selectedCategory,
+                    StringComparison.OrdinalIgnoreCase);
+
+            bool matchesText =
+                string.IsNullOrWhiteSpace(appliedSearch) ||
+                product.Name.Contains(
+                    appliedSearch,
+                    StringComparison.OrdinalIgnoreCase) ||
+                product.Description.Contains(
+                    appliedSearch,
+                    StringComparison.OrdinalIgnoreCase);
+
+            return matchesCategory && matchesText;
+        });
+
+    private void SearchItems()
+    {
+        appliedSearch = searchText.Trim();
+    }
+
+    private void ClearSearch()
+    {
+        searchText = "";
+        appliedSearch = "";
+    }
+
+    private void HandleSearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            SearchItems();
+        }
+    }
+
+    private void SelectCategory(string category)
+    {
+        selectedCategory = category;
+    }
+
+    private string GetCategoryClass(string category)
+    {
+        return selectedCategory == category
+            ? "category-button active"
+            : "category-button";
+    }
+}
+
+<PageTitle>Browse Marketplace</PageTitle>
+
+<div class="browse-page">
+
+    <div class="browse-header">
+        <h1>Browse Marketplace</h1>
+        <p>Discover textbooks, electronics, and accessories from fellow students.</p>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="browse-search">
+        <input type="text" placeholder="Search for textbooks, electronics, accessories..." @bind="searchText"
+               @bind:event="oninput" @onkeydown="HandleSearchKey" />
+
+        <button type="button" @onclick="SearchItems">Search</button>
+        <button type="button" @onclick="ClearSearch">Clear</button>
+    </div>
+
+    <!-- Category Filters -->
+    <div class="browse-categories">
+        <button class='@GetCategoryClass("All Items")' @onclick='() => SelectCategory("All Items")'>
+            All Items
+        </button>
+
+        <button class='@GetCategoryClass("Textbooks")' @onclick='() => SelectCategory("Textbooks")'>
+            Textbooks
+        </button>
+
+        <button class='@GetCategoryClass("Electronics")' @onclick='() => SelectCategory("Electronics")'>
+            Electronics
+        </button>
+
+        <button class='@GetCategoryClass("Accessories")' @onclick='() => SelectCategory("Accessories")'>
+            Accessories
+        </button>
+    </div>
+
+    <!-- Listings Header -->
+    <div class="listings-header">
+        <h2>Available Items</h2>
+        <span>Recently added items</span>
+    </div>
+
+    <!-- Product Listings -->
+    <div class="listings-grid">
+
+        @if (isLoading)
+        {
+            <p>Loading products...</p>
+        }
+        else if (!FilteredProducts.Any())
+        {
+            <p>No products found. Try another search or category.</p>
+        }
+        else
+        {
+            @foreach (var product in FilteredProducts)
+            {
+                <div class="listing-card">
+
+                    @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                    {
+                        <img src="@product.ImageUrl" alt="@product.Name" />
+                    }
+
+                    <div class="listing-details">
+                        <span class="listing-category">
+                            @product.Category
+                        </span>
+
+                        <h3>@product.Name</h3>
+
+                        <p>@product.Description</p>
+
+                        <div class="listing-bottom">
+                            <strong>@($"${product.Price:F2}")</strong>
+                            <a href="@($"/product/{product.Id}")" class="btn btn-primary">
+                             View Details
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            }
+        }
+
+    </div>
+
+</div>

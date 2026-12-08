@@ -1,39 +1,27 @@
-﻿@using Microsoft.AspNetCore.Components.Authorization
-
+@using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Navigation
 
-<CascadingAuthenticationState>
-    <Router AppAssembly="typeof(Program).Assembly"
-            NotFoundPage="typeof(Pages.NotFound)">
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                <div class="container mt-4">
+                    <h1>Access denied</h1>
+                    <p>You need to log in to access this page.</p>
+                    <a href="@LoginUrl">Go to Login</a>
+                </div>
+            </NotAuthorized>
 
-        <Found Context="routeData">
-            <AuthorizeRouteView RouteData="routeData"
-                                DefaultLayout="typeof(Layout.MainLayout)">
+            <Authorizing>
+                <div class="container mt-4">
+                    <p>Checking your permissions...</p>
+                </div>
+            </Authorizing>
+        </AuthorizeRouteView>
 
-                <NotAuthorized>
-                    <div class="container mt-4">
-                        <h1>Access Denied</h1>
-                        <p>You need to log in to access this page.</p>
-                        <NavLink href="@LoginUrl">
-                            Go to Login
-                        </NavLink>
-                    </div>
-                </NotAuthorized>
-
-                <Authorizing>
-                    <div class="container mt-4">
-                        <p>Checking your permissions...</p>
-                    </div>
-                </Authorizing>
-
-            </AuthorizeRouteView>
-
-            <FocusOnNavigate RouteData="routeData"
-                             Selector="h1" />
-        </Found>
-
-    </Router>
-</CascadingAuthenticationState>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
 
 @code {
     private string LoginUrl => "/login?ReturnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
