@@ -1,5 +1,11 @@
 ﻿@page "/"
 
+@using CampusMarketplace.Web.Data
+@using CampusMarketplace.Web.Models
+@using Microsoft.EntityFrameworkCore
+
+@inject ApplicationDbContext DbContext
+
 <PageTitle>Campus Marketplace - Home</PageTitle>
 
 <div class="container-fluid home-page">
@@ -21,23 +27,10 @@
                     Browse Marketplace
                 </a>
 
-                <a href="/create-listing" class="btn btn-outline-primary btn-lg">
+                <a href="/sell" class="btn btn-outline-primary btn-lg">
                     + Sell an Item
                 </a>
             </div>
-        </div>
-    </section>
-
-    <!-- Search Section -->
-    <section class="search-section">
-        <h2>What are you looking for?</h2>
-
-        <div class="search-box">
-            <input type="text" class="form-control" placeholder="Search textbooks, laptops, bags and more..." />
-
-            <a href="/browse" class="btn btn-primary">
-                Search
-            </a>
         </div>
     </section>
 
@@ -101,20 +94,78 @@
             <a href="/browse">View all →</a>
         </div>
 
-        <div class="empty-listings">
-            <div class="empty-listings-icon">📦</div>
+        @if (isLoading)
+        {
+            <p>Loading recently added items...</p>
+        }
+        else if (recentProducts.Count > 0)
+        {
+            <div class="row g-4">
 
-            <h3>No listings yet</h3>
+                @foreach (var product in recentProducts)
+                {
+                    <div class="col-sm-6 col-lg-3" @key="product.Id">
+                        <div class="home-product-card">
 
-            <p>
-                Be the first student to list an item on the marketplace.
-                Your recently added products will appear here.
-            </p>
+                            @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                            {
+                                <img src="@product.ImageUrl" alt="@product.Name" class="home-product-image" />
+                            }
+                            else
+                            {
+                                <div class="home-product-placeholder">
+                                    📦
+                                </div>
+                            }
 
-            <a href="/create-listing" class="btn btn-primary">
-                Start Selling
-            </a>
-        </div>
+                            <div class="home-product-details">
+
+                                <span class="home-product-category">
+                                    @product.Category
+                                </span>
+
+                                <h3>@product.Name</h3>
+
+                                <p>
+                                    @(product.Description?.Length > 85
+                                        ? product.Description[..85] + "..."
+                                        : product.Description)
+                                </p>
+
+                                <div class="home-product-bottom">
+                                    <strong>
+                                        K @product.Price.ToString("N2")
+                                    </strong>
+
+                                    <a href="@($"/product/{product.Id}")" class="btn btn-primary btn-sm">
+                                        View Details
+                                    </a>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="empty-listings">
+                <div class="empty-listings-icon">📦</div>
+
+                <h3>No listings yet</h3>
+
+                <p>
+                    Be the first student to list an item on the marketplace.
+                    Your recently added products will appear here.
+                </p>
+
+                <a href="/sell" class="btn btn-primary">
+                    Start Selling
+                </a>
+            </div>
+        }
 
     </section>
 
@@ -127,9 +178,31 @@
             Connect with fellow students and give your items a new home.
         </p>
 
-        <a href="/create-listing" class="btn btn-primary btn-lg">
+        <a href="/sell" class="btn btn-primary btn-lg">
             List an Item Today
         </a>
     </section>
 
 </div>
+
+@code {
+    private List<Product> recentProducts = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recentProducts = await DbContext.Products
+                .AsNoTracking()
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id)
+                .Take(4)
+                .ToListAsync();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

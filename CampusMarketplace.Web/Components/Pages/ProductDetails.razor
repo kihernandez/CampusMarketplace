@@ -1,0 +1,98 @@
+@page "/product/{Id:int}"
+@using CampusMarketplace.Web.Data
+@using CampusMarketplace.Web.Models
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Product Details</PageTitle>
+
+<div class="container py-5">
+
+    @if (isLoading)
+    {
+        <p>Loading product details...</p>
+    }
+    else if (product == null)
+    {
+        <div class="alert alert-warning">
+            <h3>Product not found</h3>
+            <p>This product may have been removed or is no longer available.</p>
+            <a href="/browse" class="btn btn-primary">Back to Marketplace</a>
+        </div>
+    }
+    else
+    {
+        <div class="mb-4">
+            <a href="/browse" class="text-decoration-none">
+                &larr; Back to Marketplace
+            </a>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+                @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                {
+                    <img src="@product.ImageUrl" alt="@product.Name" class="img-fluid rounded shadow-sm w-100"
+                         style="max-height: 450px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="bg-light rounded p-5 text-center">
+                        No image available
+                    </div>
+                }
+            </div>
+
+            <div class="col-md-6">
+
+                <span class="badge bg-primary mb-3">
+                    @product.Category
+                </span>
+
+                <h1 class="mb-3">@product.Name</h1>
+
+                <h2 class="text-primary mb-4">
+                    @($"${product.Price:F2}")
+                </h2>
+
+                <h5>Product Description</h5>
+                <p class="text-muted">
+                    @product.Description
+                </p>
+
+                <hr />
+
+                <p>
+                    <strong>Listed on:</strong>
+                    @product.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
+                </p>
+
+                <a href="/browse" class="btn btn-outline-primary mt-3">
+                    Continue Browsing
+                </a>
+
+            </div>
+        </div>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Product? product;
+    private bool isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+
+        product = await DbContext.Products
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == Id);
+
+        isLoading = false;
+    }
+}
