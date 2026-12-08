@@ -12,11 +12,13 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
 builder.Services.AddScoped<ListingService>();
 
 builder.Services.AddScoped<ContactFormState>();
+builder.Services.AddScoped<CartService>();
+builder.Services.AddScoped<CartState>();
 
 // Configure authentication cookies.
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)

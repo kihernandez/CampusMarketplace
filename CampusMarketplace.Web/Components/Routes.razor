@@ -1,5 +1,7 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
 
+@inject NavigationManager Navigation
+
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(Program).Assembly"
             NotFoundPage="typeof(Pages.NotFound)">
@@ -12,7 +14,7 @@
                     <div class="container mt-4">
                         <h1>Access Denied</h1>
                         <p>You need to log in to access this page.</p>
-                        <NavLink href="/login">
+                        <NavLink href="@LoginUrl">
                             Go to Login
                         </NavLink>
                     </div>
@@ -32,3 +34,7 @@
 
     </Router>
 </CascadingAuthenticationState>
+
+@code {
+    private string LoginUrl => "/login?ReturnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+}

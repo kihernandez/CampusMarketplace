@@ -78,7 +78,8 @@ internal static class MarketplaceEndpoints
             : await ordered.Skip((int)offset).Take(size)
                 .Select(item => new MarketplaceListing(
                     item.Id, item.Name, item.Description, item.Price, item.Category, item.Condition, item.CreatedAt,
-                    item.Images.Any() ? "/api/listings/" + item.Id + "/image" : null))
+                    item.Images.Any() ? "/api/listings/" + item.Id + "/image" : null,
+                    "/cart/add/" + item.Id))
                 .ToListAsync(cancellationToken);
 
         return Results.Ok(new MarketplacePage(items, pageNumber, size, totalCount));
@@ -116,5 +117,5 @@ internal static class MarketplaceEndpoints
         int Id, string Name, string Description, decimal Price,
         [property: JsonConverter(typeof(JsonStringEnumConverter<ListingCategory>))] ListingCategory Category,
         [property: JsonConverter(typeof(JsonStringEnumConverter<ListingCondition>))] ListingCondition Condition,
-        DateTimeOffset CreatedAt, string? CoverImageUrl);
+        DateTimeOffset CreatedAt, string? CoverImageUrl, string AddToCartUrl);
 }
