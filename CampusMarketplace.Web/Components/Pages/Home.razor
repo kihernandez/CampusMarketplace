@@ -107,27 +107,30 @@
                 {
                     <div class="col-sm-6 col-lg-3" @key="listing.Id">
                         <div class="home-product-card">
+                            <a href="/product/@listing.Id" class="text-decoration-none text-dark">
+                                @if (listing.CoverImageUrl is not null)
+                                {
+                                    <img src="@listing.CoverImageUrl" alt="" class="home-product-image" referrerpolicy="no-referrer"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="home-product-placeholder">
+                                        📦
+                                    </div>
+                                }
 
-                            @if (listing.CoverImageUrl is not null)
-                            {
-                                <img src="@listing.CoverImageUrl" alt="" class="home-product-image"
-                                     referrerpolicy="no-referrer" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="home-product-placeholder">
-                                    📦
+                                <div class="home-product-details">
+
+                                    <span class="home-product-category">
+                                        @listing.Category
+                                    </span>
+
+                                    <h3>@listing.Name</h3>
                                 </div>
-                            }
+                            </a>
 
                             <div class="home-product-details">
-
-                                <span class="home-product-category">
-                                    @listing.Category
-                                </span>
-
-                                <h3>@listing.Name</h3>
-
                                 <p>
                                     @(listing.Description.Length > 85
                                         ? listing.Description[..85] + "…"
