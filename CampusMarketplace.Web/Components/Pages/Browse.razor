@@ -12,8 +12,8 @@
     </div>
 
     <form class="browse-search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
-        <input type="search" aria-label="Search listings" placeholder="Search listings"
-               maxlength="200" @bind="searchText" @bind:event="oninput" />
+        <input type="search" aria-label="Search listings" placeholder="Search listings" maxlength="200"
+               @bind="searchText" @bind:event="oninput" />
         <button type="submit" disabled="@loading">Search</button>
         <button type="button" disabled="@loading" @onclick="ClearSearchAsync">Clear</button>
     </form>
@@ -69,50 +69,56 @@
             @foreach (var listing in current.Items)
             {
                 <article class="listing-card" @key="listing.Id">
-                    @if (listing.CoverImageUrl is not null)
-                    {
-                        <img src="@listing.CoverImageUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
-                    }
+                    <a href="/product/@listing.Id" class="text-decoration-none text-dark">
+                        @if (listing.CoverImageUrl is not null)
+                        {
+                            <img src="@listing.CoverImageUrl" alt="" referrerpolicy="no-referrer" loading="lazy" />
+                        }
+
+                        <div class="listing-details">
+                            <span class="listing-category">@listing.Category</span>
+                            <h3 class="text-break">@listing.Name</h3>
+                        </div>
+                    </a>
 
                     <div class="listing-details">
-                        <span class="listing-category">@listing.Category</span>
-                        <h3 class="text-break">@listing.Name</h3>
                         <p class="text-break">@listing.Description</p>
 
                         <details class="small mb-2">
                             <summary>View details</summary>
-                            <div>Condition: @(listing.Condition == ListingCondition.LikeNew ? "Like new" : listing.Condition.ToString())</div>
-                        </details>
+                            <div>Condition: @(listing.Condition == ListingCondition.LikeNew ? "Like new" :
+                                                        listing.Condition.ToString())</div>
+                            </details>
 
-                        <div class="listing-bottom">
-                            <strong>@($"${listing.Price:F2}")</strong>
-                            <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
-                                    disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
-                                @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
-                            </button>
+                            <div class="listing-bottom">
+                                <strong>@($"${listing.Price:F2}")</strong>
+                                <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
+                                        disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
+                                    @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                </article>
-            }
-        </div>
+                    </article>
+                }
+            </div>
 
-        @if (current.TotalCount > current.PageSize)
-        {
-            <nav class="d-flex align-items-center justify-content-center flex-wrap gap-3 mt-4" aria-label="Listing pages">
-                <button type="button" class="btn btn-outline-primary" disabled="@(current.Page == 1)"
-                        @onclick="() => LoadAsync(current.Page - 1)">Previous</button>
-                <span>Page @current.Page of @((current.TotalCount - 1) / current.PageSize + 1)</span>
-                <button type="button" class="btn btn-outline-primary"
-                        disabled="@((long)current.Page * current.PageSize >= current.TotalCount)"
-                        @onclick="() => LoadAsync(current.Page + 1)">Next</button>
-            </nav>
+            @if (current.TotalCount > current.PageSize)
+            {
+                <nav class="d-flex align-items-center justify-content-center flex-wrap gap-3 mt-4" aria-label="Listing pages">
+                    <button type="button" class="btn btn-outline-primary" disabled="@(current.Page == 1)"
+                            @onclick="() => LoadAsync(current.Page - 1)">Previous</button>
+                    <span>Page @current.Page of @((current.TotalCount - 1) / current.PageSize + 1)</span>
+                    <button type="button" class="btn btn-outline-primary"
+                            disabled="@((long)current.Page * current.PageSize >= current.TotalCount)"
+                            @onclick="() => LoadAsync(current.Page + 1)">Next</button>
+                </nav>
+            }
         }
-    }
     else
-    {
-        <p>No listings found. Try a different search or category.</p>
-    }
-</div>
+        {
+            <p>No listings found. Try a different search or category.</p>
+        }
+    </div>
 
 @code {
     [SupplyParameterFromQuery(Name = "search")]

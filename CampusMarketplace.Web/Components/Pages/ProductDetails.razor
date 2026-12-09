@@ -1,98 +1,81 @@
-@page "/product/{Id:int}"
-@using CampusMarketplace.Web.Data
-@using CampusMarketplace.Web.Models
-@using Microsoft.EntityFrameworkCore
-@inject ApplicationDbContext DbContext
+@* 
+    TEAM NOTE (feat/product-details):
+    This page uses the new 'GetPublicDetailsAsync' method added to ListingService.cs.
+    It was created so that ANY user (including guests) can view a product's details, 
+    whereas the original 'GetAsync' method only allowed the item's creator (Owner) to view it.
+*@
 
-<PageTitle>Product Details</PageTitle>
+@page "/product/{id:int}"
+@using CampusMarketplace.Web.Listings
+@inject ListingService ListingService
+@inject NavigationManager Nav
 
-<div class="container py-5">
-
-    @if (isLoading)
-    {
-        <p>Loading product details...</p>
-    }
-    else if (product == null)
-    {
-        <div class="alert alert-warning">
-            <h3>Product not found</h3>
-            <p>This product may have been removed or is no longer available.</p>
-            <a href="/browse" class="btn btn-primary">Back to Marketplace</a>
-        </div>
-    }
-    else
-    {
-        <div class="mb-4">
-            <a href="/browse" class="text-decoration-none">
-                &larr; Back to Marketplace
-            </a>
-        </div>
-
-        <div class="row g-4">
-
-            <div class="col-md-6">
-                @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+@if (listing == null)
+{
+    <div class="container mt-5 text-center">
+        <h3>Product not found</h3>
+        <p class="text-muted">It may have been sold or removed.</p>
+        <button class="btn btn-primary mt-3" @onclick="GoBack">Back to Marketplace</button>
+    </div>
+}
+else
+{
+    <div class="container mt-4 mb-5">
+        <button class="btn btn-outline-secondary mb-4" @onclick="GoBack">
+            &larr; Back to Listings
+        </button>
+        
+        <div class="row">
+            <!-- Image Section -->
+            <div class="col-md-6 mb-4">
+                @if (listing.Gallery.Count > 0)
                 {
-                    <img src="@product.ImageUrl" alt="@product.Name" referrerpolicy="no-referrer" class="img-fluid rounded shadow-sm w-100"
-                         style="max-height: 450px; object-fit: cover;" />
+                    <img src="@listing.Gallery.First()" class="img-fluid rounded shadow-sm" alt="@listing.Name" />
                 }
                 else
                 {
-                    <div class="bg-light rounded p-5 text-center">
-                        No image available
+                    <div class="bg-light d-flex align-items-center justify-content-center rounded shadow-sm"
+                         style="height: 400px;">
+                        <span class="text-muted">No Image Available</span>
                     </div>
                 }
             </div>
-
+            
+            <!-- Details Section -->
             <div class="col-md-6">
+                <h1 class="display-5 fw-bold">@listing.Name</h1>
+                <h2 class="text-success my-3">@listing.Price.ToString("C")</h2>
+                
+                <div class="mb-3">
+                    <span class="badge bg-secondary fs-6">@listing.Category</span>
+                    <span class="badge bg-info text-dark fs-6">@listing.Condition</span>
+                </div>
 
-                <span class="badge bg-primary mb-3">
-                    @product.Category
-                </span>
-
-                <h1 class="mb-3">@product.Name</h1>
-
-                <h2 class="text-primary mb-4">
-                    @($"${product.Price:F2}")
-                </h2>
-
-                <h5>Product Description</h5>
-                <p class="text-muted">
-                    @product.Description
-                </p>
-
-                <hr />
-
-                <p>
-                    <strong>Listed on:</strong>
-                    @product.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
-                </p>
-
-                <a href="/browse" class="btn btn-outline-primary mt-3">
-                    Continue Browsing
-                </a>
-
+                <h5 class="mt-4">Description</h5>
+                <p class="lead">@listing.Description</p>
+                
+                <hr class="my-4" />
+                
+                <p class="text-muted small">Status: @listing.Availability</p>
+                
+                <button class="btn btn-primary btn-lg w-100 mt-3">Contact Seller</button>
             </div>
         </div>
-    }
-
-</div>
+    </div>
+}
 
 @code {
-    [Parameter]
-    public int Id { get; set; }
-
-    private Product? product;
-    private bool isLoading = true;
+    [Parameter] public int Id { get; set; }
+    private ListingDetails? listing;
 
     protected override async Task OnParametersSetAsync()
     {
-        isLoading = true;
+        // Uses the new public method to fetch the details safely
+        listing = await ListingService.GetPublicDetailsAsync(Id);
+    }
 
-        product = await DbContext.Products
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == Id);
-
-        isLoading = false;
+    private void GoBack()
+    {
+        Nav.NavigateTo("/browse");
     }
 }

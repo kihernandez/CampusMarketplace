@@ -26,6 +26,24 @@ public sealed class ListingService(ApplicationDbContext database)
                 item.ExternalCoverImageUrl, item.Version))
             .SingleOrDefaultAsync();
 
+    // =========================================================================
+    // TEAM NOTE: Added GetPublicDetailsAsync for the Product Details Page (feat/product-details).
+    // The existing GetAsync uses OwnedBy(user), which means it ONLY fetches listings 
+    // created by the currently logged-in user. This new method queries the database 
+    // directly so ANY user (including guests) can view the details of a product.
+    // =========================================================================
+    public async Task<ListingDetails?> GetPublicDetailsAsync(int id) =>
+        await database.Listings
+            .AsNoTracking()
+            .Where(item => item.Id == id)
+            .Select(item => new ListingDetails(item.Id, item.Name, item.Description, item.Price,
+                item.Category, item.Condition, item.Availability,
+                item.Images.OrderBy(image => image.Position)
+                    .Select(image => image.ExternalUrl ?? "/listings/" + item.Id + "/image/" + image.Id).ToList(),
+                item.ExternalCoverImageUrl, item.Version))
+            .SingleOrDefaultAsync();
+    // =========================================================================
+
     public async Task<ListingImage?> GetImageAsync(ClaimsPrincipal user, int id, int? imageId) =>
         await OwnedBy(user)
             .Where(item => item.Id == id)
@@ -90,6 +108,7 @@ public sealed class ListingService(ApplicationDbContext database)
         return await SaveChangeAsync();
     }
 
+    // TEAM NOTE: OwnedBy restricts queries to listings created by the current user.
     private IQueryable<Listing> OwnedBy(ClaimsPrincipal user)
     {
         var ownerId = GetOwnerId(user);
