@@ -44,7 +44,7 @@ else
             <!-- Details Section -->
             <div class="col-md-6">
                 <h1 class="display-5 fw-bold">@listing.Name</h1>
-                <h2 class="text-success my-3">@listing.Price.ToString("C")</h2>
+                <h2 class="text-success my-3">@($"${listing.Price:F2}")</h2>
                 
                 <div class="mb-3">
                     <span class="badge bg-secondary fs-6">@listing.Category</span>
