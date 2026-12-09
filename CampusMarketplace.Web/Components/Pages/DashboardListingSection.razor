@@ -1,5 +1,15 @@
-<section class="mb-4">
-    <h2 class="h4 mb-3">@Heading</h2>
+
+@*
+    Reusable dashboard component for displaying a group of student listings.
+
+    The parent Dashboard supplies the section heading, empty-state message,
+    and listing collection. Each listing provides links to view, edit,
+    or delete that listing.
+*@
+
+<section class="mb-4" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId" class="h4 mb-3">@Heading</h2>
+
     @if (Items.Count == 0)
     {
         <p class="text-muted mb-0">@EmptyMessage</p>
@@ -9,21 +19,39 @@
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
             @foreach (var item in Items)
             {
-                <div class="col">
+                <div class="col" @key="item.Id">
                     <article class="card h-100">
                         <div class="card-body d-flex flex-column">
                             @if (item.CoverImageUrl is not null)
                             {
-                                <img src="@item.CoverImageUrl" alt="" width="96" height="96" referrerpolicy="no-referrer"
-                                     class="rounded object-fit-cover mb-3" loading="lazy" />
+                                <img src="@item.CoverImageUrl"
+                                     alt=""
+                                     width="96"
+                                     height="96"
+                                     referrerpolicy="no-referrer"
+                                     class="rounded object-fit-cover mb-3"
+                                     loading="lazy" />
                             }
+
                             <h3 class="h5 text-break">@item.Name</h3>
-                            <p class="mb-1">Price @item.Price.ToString("N2")</p>
+                            <p class="mb-1">Price: @item.Price.ToString("C")</p>
                             <p class="text-muted">@item.Availability</p>
+
                             <div class="d-flex flex-wrap gap-2 mt-auto">
-                                <a href="/listings/@item.Id" class="btn btn-sm btn-outline-primary">View</a>
-                                <a href="/listings/@item.Id/edit" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                <a href="/listings/@item.Id/delete" class="btn btn-sm btn-outline-danger">Delete</a>
+                                <a href="/listings/@item.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+
+                                <a href="/listings/@item.Id/edit"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+
+                                <a href="/listings/@item.Id/delete"
+                                   class="btn btn-sm btn-outline-danger">
+                                    Delete
+                                </a>
                             </div>
                         </div>
                     </article>
@@ -34,7 +62,18 @@
 </section>
 
 @code {
-    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public string EmptyMessage { get; set; } = string.Empty;
-    [Parameter, EditorRequired] public IReadOnlyList<ListingSummary> Items { get; set; } = [];
+    // A unique heading ID connects the section to its accessible heading.
+    private string HeadingId =>
+        $"dashboard-section-{Heading.ToLowerInvariant().Replace(" ", "-")}";
+
+    // These parameters allow the parent Dashboard to reuse this component
+    // for active listings and past listings without duplicating markup.
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string EmptyMessage { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ListingSummary> Items { get; set; } = [];
 }

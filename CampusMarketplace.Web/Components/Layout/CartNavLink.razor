@@ -1,23 +1,42 @@
+
+@*
+    Displays the shopping cart link and its current item count.
+
+    The component subscribes to CartState changes so the displayed count
+    stays synchronized when items are added, removed, or merged after login.
+    It also initializes the cart after the first render so browser storage
+    can be accessed safely.
+*@
+
 @implements IDisposable
 @inject CartState Cart
 
-<NavLink href="/cart" aria-label="Shopping cart">
+<NavLink href="/cart"
+         aria-label="@($"Shopping cart, {Cart.Count} items")">
     <span aria-hidden="true">🛒</span>
-    <span class="badge rounded-pill text-bg-primary" aria-live="polite">@Cart.Count</span>
+    <span class="badge rounded-pill text-bg-primary"
+          aria-live="polite"
+          aria-atomic="true">
+        @Cart.Count
+    </span>
 </NavLink>
 
 @code {
+    // Subscribe to cart updates and retrieve the current cart count.
     protected override async Task OnInitializedAsync()
     {
         Cart.Changed += OnCartChanged;
         await Cart.RefreshAsync();
     }
 
+    // Initialize browser-backed cart state after the component first renders.
     protected override Task OnAfterRenderAsync(bool firstRender) => firstRender
         ? Cart.InitializeAsync()
         : Task.CompletedTask;
 
+    // Refresh the rendered count whenever CartState reports a change.
     private void OnCartChanged() => _ = InvokeAsync(StateHasChanged);
 
+    // Remove the event subscription when the component is disposed.
     public void Dispose() => Cart.Changed -= OnCartChanged;
 }

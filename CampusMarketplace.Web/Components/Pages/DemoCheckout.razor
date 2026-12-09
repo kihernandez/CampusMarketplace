@@ -1,92 +1,237 @@
+
+@*
+    Provides the authenticated checkout experience for CampusMarketplace.
+
+    Buyers can review their cart before placing a demo order. No real payment
+    information is collected, and no payment is processed.
+
+    CartService performs the transactional order creation and verifies that
+    listings are still available and eligible for purchase. A unique order ID
+    is retained for this checkout attempt to help prevent duplicate orders.
+*@
+
 @page "/checkout"
+@using CampusMarketplace.Web.Services
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Logging
 @attribute [Authorize]
 @inject CartService Carts
 @inject CartState Cart
 @inject NavigationManager Navigation
+@inject ILogger<DemoCheckout> Logger
 
 <PageTitle>Demo checkout - CampusMarketplace</PageTitle>
 
 <div class="container py-5" style="max-width: 720px;">
     <h1>Demo checkout</h1>
-    <p>No payment details are needed. You won’t be charged.</p>
+
+    <p>No payment details are needed. You won't be charged.</p>
+
+    <!-- Explain when the cart changes between review and order submission. -->
     @if (changed)
     {
-        <div class="alert alert-warning" role="alert">Your cart changed. Review it before placing your order.</div>
+        <div class="alert alert-warning" role="alert">
+            Your cart changed. Review it before placing your order.
+        </div>
     }
 
-    @if (items is null)
+    <!-- Display unexpected errors and provide a way to retry loading. -->
+    @if (loadError)
     {
-        <p role="status">Loading your order…</p>
+        <div class="alert alert-danger" role="alert">
+            We couldn't load your checkout details. Please try again.
+        </div>
+
+        <button type="button" class="btn btn-primary" @onclick="LoadCheckoutAsync">
+            Try again
+        </button>
+    }
+    else if (items is null)
+    {
+        <p role="status" aria-live="polite">Loading your order...</p>
     }
     else if (items.Count == 0)
     {
         <p>Your cart is empty.</p>
+        <a href="/browse" class="btn btn-primary">Browse marketplace</a>
     }
     else
     {
+        <!-- Allow buyers to review each item before confirming the order. -->
         <h2 class="h4 mt-4">Order review</h2>
+
         <ul class="list-group mb-3">
             @foreach (var item in items)
             {
-                <li class="list-group-item d-flex justify-content-between gap-3">
+                <li @key="item.Id"
+                    class="list-group-item d-flex justify-content-between gap-3">
+
                     <span class="text-break">@item.Name</span>
-                    <span>@(item.CanBuy ? item.Price.ToString("N2") : "Unavailable")</span>
+
+                    <span>
+                        @(item.CanBuy ? item.Price.ToString("C") : "Unavailable")
+                    </span>
                 </li>
             }
         </ul>
-        <p class="fs-5">Total <strong>@items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("N2")</strong></p>
+
+        <!-- Unavailable listings are excluded from the displayed total. -->
+        <p class="fs-5">
+            Total:
+            <strong>
+                @items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("C")
+            </strong>
+        </p>
+
+        <!-- Only allow checkout when every listing is still purchasable. -->
         @if (items.All(item => item.CanBuy))
         {
-            <button type="button" class="btn btn-primary" disabled="@submitting" @onclick="PlaceOrderAsync">
-                @(submitting ? "Placing order…" : "Place demo order")
+            <button type="button"
+                    class="btn btn-primary"
+                    disabled="@submitting"
+                    @onclick="PlaceOrderAsync">
+                @(submitting ? "Placing order..." : "Place demo order")
             </button>
         }
         else
         {
-            <p>Remove unavailable items from your cart to continue.</p>
+            <p class="text-danger" role="status">
+                Remove unavailable items from your cart to continue.
+            </p>
         }
     }
-    <a href="/cart" class="btn btn-outline-secondary">Back to cart</a>
+
+    <!-- Display feedback for unexpected order-submission errors. -->
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger mt-3" role="alert">
+            @errorMessage
+        </div>
+    }
+
+    <a href="/cart" class="btn btn-outline-secondary mt-3">Back to cart</a>
 </div>
 
 @code {
+    // Keep the same order ID throughout this checkout attempt.
+    // CartService uses this ID to recognize an already-created order.
     private readonly Guid orderId = Guid.NewGuid();
+
+    // Identifies the authenticated buyer and the listings being reviewed.
     private string? buyerId;
     private List<CartListing>? items;
+
+    // Tracks checkout progress and communicates changes or errors.
     private bool submitting;
     private bool changed;
+    private bool loadError;
+    private string? errorMessage;
 
+    /// <summary>
+    /// Loads the buyer's identity and cart after the first interactive render.
+    /// CartState may need JavaScript browser storage during initialization.
+    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            buyerId = await Cart.GetBuyerIdAsync();
-            items = await Cart.GetItemsAsync();
-            StateHasChanged();
+            await LoadCheckoutAsync();
         }
     }
 
+    /// <summary>
+    /// Retrieves the authenticated buyer's current cart and resets any
+    /// previous loading error. Failures are logged and shown to the buyer.
+    /// </summary>
+    private async Task LoadCheckoutAsync()
+    {
+        loadError = false;
+        items = null;
+        errorMessage = null;
+
+        try
+        {
+            buyerId = await Cart.GetBuyerIdAsync();
+
+            // The page requires authentication, but retain a defensive check.
+            if (buyerId is null)
+            {
+                Navigation.NavigateTo("/login?ReturnUrl=%2Fcheckout");
+                return;
+            }
+
+            items = await Cart.GetItemsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load checkout details.");
+            loadError = true;
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Validates the current cart and submits the demo order through
+    /// CartService. A successful order navigates to its confirmation page.
+    /// If the cart changed, the latest contents are retrieved for review.
+    /// </summary>
     private async Task PlaceOrderAsync()
     {
-        if (submitting || buyerId is null || items is not { Count: > 0 } || items.Any(item => !item.CanBuy))
+        // Prevent duplicate submissions and reject invalid checkout attempts.
+        if (submitting ||
+            buyerId is null ||
+            items is not { Count: > 0 } ||
+            items.Any(item => !item.CanBuy))
         {
             return;
         }
 
         submitting = true;
+        errorMessage = null;
+
         try
         {
-            if (await Carts.CheckoutAsync(buyerId, orderId, items))
+            var orderCreated = await Carts.CheckoutAsync(
+                buyerId,
+                orderId,
+                items);
+
+            if (orderCreated)
             {
-                await Cart.RefreshAsync();
+                // Refresh the shared cart count without risking a successful
+                // order being stranded if the refresh operation encounters an error.
+                try
+                {
+                    await Cart.RefreshAsync();
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning(
+                        ex,
+                        "Order {OrderId} was created, but the cart count could not be refreshed.",
+                        orderId);
+                }
+
                 Navigation.NavigateTo($"/orders/{orderId}/confirmation");
                 return;
             }
 
+            // The cart or one of its listings changed during checkout.
             changed = true;
             items = await Carts.GetItemsAsync(buyerId);
             await Cart.RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to complete checkout for buyer {BuyerId}, order {OrderId}.",
+                buyerId,
+                orderId);
+
+            errorMessage =
+                "We couldn't complete your order. Please review your cart and try again.";
         }
         finally
         {

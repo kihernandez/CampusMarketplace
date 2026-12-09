@@ -1,0 +1,277 @@
+
+@*
+    Provides a contact form for buyers interested in a specific marketplace listing.
+    The listing ID associates the inquiry with the correct product, while
+    SellerContactState temporarily preserves the submission for its confirmation page.
+
+    This is a demonstration workflow. Messages are not actually delivered to sellers
+    or permanently stored.
+*@
+
+@page "/product/{Id:int}/contact"
+@using CampusMarketplace.Web.Listings
+@using CampusMarketplace.Web.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.Logging
+@inject ListingService ListingService
+@inject SellerContactState FormState
+@inject NavigationManager Navigation
+@inject ILogger<SellerContact> Logger
+
+<PageTitle>Contact Seller - CampusMarketplace</PageTitle>
+
+@if (isLoading)
+{
+    <div class="container py-5 text-center" role="status">
+        <p>Loading listing information...</p>
+    </div>
+}
+else if (loadError)
+{
+    <div class="container py-5 text-center">
+        <h1>Unable to Load Listing</h1>
+        <p class="text-muted">
+            We couldn't retrieve this listing. Please try again later.
+        </p>
+        <a href="/browse" class="btn btn-primary">Return to Browse</a>
+    </div>
+}
+else if (listing is null)
+{
+    <div class="container py-5 text-center">
+        <h1>Listing Not Found</h1>
+        <p class="text-muted">
+            This listing may have been removed or is no longer available.
+        </p>
+        <a href="/browse" class="btn btn-primary">Return to Browse</a>
+    </div>
+}
+else
+{
+    <div class="container py-5" style="max-width: 760px;">
+        <button type="button"
+                class="btn btn-outline-secondary mb-4"
+                @onclick="ReturnToProduct">
+            &larr; Back to Product
+        </button>
+
+        <!-- Page introduction explains the purpose of this inquiry form. -->
+        <div class="mb-4">
+            <span class="text-uppercase text-muted small fw-semibold">
+                Marketplace Inquiry
+            </span>
+            <h1 class="mt-2">Contact Seller</h1>
+            <p class="text-muted">
+                Interested in this item? Send the seller a message using the form below.
+            </p>
+        </div>
+
+        <!-- Listing summary identifies the exact item associated with the inquiry. -->
+        <section class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5">Item You're Asking About</h2>
+                <h3 class="h4 mt-3">@listing.Name</h3>
+                <p class="text-success fw-bold mb-1">
+                    @listing.Price.ToString("C")
+                </p>
+                <p class="text-muted mb-0">
+                    @listing.Category · @listing.Condition
+                </p>
+            </div>
+        </section>
+
+        <!-- Buyer contact form uses data annotations for input validation. -->
+        <section class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">Your Message</h2>
+
+                @if (submitError is not null)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @submitError
+                    </div>
+                }
+
+                <EditForm Model="@ContactInput"
+                          OnValidSubmit="@SubmitContactForm"
+                          FormName="sellerContactForm">
+
+                    <DataAnnotationsValidator />
+
+                    <!-- Name field and its associated validation feedback. -->
+                    <div class="mb-3">
+                        <label for="buyerName" class="form-label">
+                            Your Name <span class="text-danger">*</span>
+                        </label>
+                        <InputText id="buyerName"
+                                   class="form-control"
+                                   maxlength="100"
+                                   autocomplete="name"
+                                   aria-required="true"
+                                   aria-describedby="buyerNameError"
+                                   @bind-Value="ContactInput.Name"
+                                   placeholder="Enter your name" />
+                        <div id="buyerNameError"
+                             class="text-danger"
+                             aria-live="polite">
+                            <ValidationMessage For="@(() => ContactInput.Name)" />
+                        </div>
+                    </div>
+
+                    <!-- Email field and its associated validation feedback. -->
+                    <div class="mb-3">
+                        <label for="buyerEmail" class="form-label">
+                            Email Address <span class="text-danger">*</span>
+                        </label>
+                        <InputText id="buyerEmail"
+                                   type="email"
+                                   class="form-control"
+                                   maxlength="254"
+                                   autocomplete="email"
+                                   aria-required="true"
+                                   aria-describedby="buyerEmailError"
+                                   @bind-Value="ContactInput.Email"
+                                   placeholder="you@example.com" />
+                        <div id="buyerEmailError"
+                             class="text-danger"
+                             aria-live="polite">
+                            <ValidationMessage For="@(() => ContactInput.Email)" />
+                        </div>
+                    </div>
+
+                    <!-- Message field and its associated validation feedback. -->
+                    <div class="mb-3">
+                        <label for="buyerMessage" class="form-label">
+                            Message <span class="text-danger">*</span>
+                        </label>
+                        <InputTextArea id="buyerMessage"
+                                       class="form-control"
+                                       rows="5"
+                                       maxlength="2000"
+                                       aria-required="true"
+                                       aria-describedby="buyerMessageError"
+                                       @bind-Value="ContactInput.Message"
+                                       placeholder="Write your message to the seller..." />
+                        <div id="buyerMessageError"
+                             class="text-danger"
+                             aria-live="polite">
+                            <ValidationMessage For="@(() => ContactInput.Message)" />
+                        </div>
+                    </div>
+
+                    <p class="text-muted small">
+                        <span class="text-danger">*</span> Required fields.
+                    </p>
+
+                    <!-- Prevents duplicate submissions while the form is processing. -->
+                    <button type="submit"
+                            class="btn btn-primary btn-lg w-100"
+                            disabled="@isSubmitting">
+                        @(isSubmitting ? "Submitting..." : "Submit Message")
+                    </button>
+                </EditForm>
+
+                <!-- Clearly identifies this as a demonstration rather than a live messaging system. -->
+                <p class="text-muted small mt-3 mb-0">
+                    This is a demonstration feature for the Campus Marketplace
+                    class project. Messages are not actually delivered to sellers.
+                </p>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    // The listing ID is supplied through the seller-contact route.
+    [Parameter] public int Id { get; set; }
+
+    // Component state for listing retrieval, form submission, and user feedback.
+    private ListingDetails? listing;
+    private SellerContactModel ContactInput { get; set; } = new();
+    private bool isLoading = true;
+    private bool loadError;
+    private bool isSubmitting;
+    private string? submitError;
+
+    /// <summary>
+    /// Retrieves the public listing associated with the inquiry.
+    /// Resets the form and previous submission state whenever the route changes.
+    /// </summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        loadError = false;
+        listing = null;
+        submitError = null;
+
+        FormState.Clear();
+        ContactInput = new SellerContactModel();
+
+        try
+        {
+            listing = await ListingService.GetPublicDetailsAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to load listing {ListingId} for seller contact.",
+                Id);
+
+            loadError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// Saves the validated inquiry together with its listing details,
+    /// then navigates to the corresponding confirmation page.
+    /// Unexpected errors are logged and displayed as friendly feedback.
+    /// </summary>
+    private async Task SubmitContactForm()
+    {
+        if (listing is null || isSubmitting)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        submitError = null;
+
+        try
+        {
+            FormState.SaveSubmission(
+                ContactInput,
+                listing.Id,
+                listing.Name,
+                listing.Price);
+
+            Navigation.NavigateTo($"/product/{Id}/contact-confirmation");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to save seller inquiry for listing {ListingId}.",
+                listing.Id);
+
+            submitError =
+                "We couldn't submit your message. Please try again.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    /// <summary>
+    /// Returns the buyer to the Product Details page for this listing.
+    /// </summary>
+    private void ReturnToProduct()
+    {
+        Navigation.NavigateTo($"/product/{Id}");
+    }
+}

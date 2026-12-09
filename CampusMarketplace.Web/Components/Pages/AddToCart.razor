@@ -1,72 +1,171 @@
+
+@*
+    Provides a dedicated page for adding a marketplace listing to the cart.
+    The listing is checked before it is displayed so buyers cannot add
+    unavailable items or purchase their own listings.
+
+    CartState handles the actual addition and applies the same guest and
+    authenticated-cart rules used by the rest of the marketplace.
+*@
+
 @page "/cart/add/{Id:int}"
+@using CampusMarketplace.Web.Services
+@using Microsoft.Extensions.Logging
 @inject CartService Carts
 @inject CartState Cart
 @inject NavigationManager Navigation
+@inject ILogger<AddToCart> Logger
 
 <PageTitle>Add to cart - CampusMarketplace</PageTitle>
 
 <div class="container py-5" style="max-width: 720px;">
     <h1>Add to cart</h1>
-    @if (loaded)
+
+    @if (!loaded)
     {
-        @if (listing is null)
+        <!-- Keep buyers informed while the listing is being retrieved. -->
+        <p role="status" aria-live="polite">Loading listing details...</p>
+    }
+    else if (loadError)
+    {
+        <!-- Display a friendly message if the listing could not be retrieved. -->
+        <div class="alert alert-danger" role="alert">
+            We couldn't load this listing. Please try again later.
+        </div>
+    }
+    else if (listing is null)
+    {
+        <div class="alert alert-warning" role="status">
+            This listing is no longer available.
+        </div>
+    }
+    else
+    {
+        <!-- Show the listing details before the buyer adds it to the cart. -->
+        <h2 class="h4 text-break">@listing.Name</h2>
+
+        @if (listing.CoverImageUrl is not null)
         {
-            <p>This listing is no longer available.</p>
+            <img src="@listing.CoverImageUrl"
+                 alt=""
+                 width="96"
+                 height="96"
+                 referrerpolicy="no-referrer"
+                 class="rounded object-fit-cover mb-2" />
+        }
+
+        <p>
+            Price:
+            <strong>@listing.Price.ToString("C")</strong>
+        </p>
+
+        @if (listing.CanBuy)
+        {
+            <button type="button"
+                    class="btn btn-primary"
+                    disabled="@adding"
+                    @onclick="AddAsync">
+                @(adding ? "Adding..." : "Add to cart")
+            </button>
         }
         else
         {
-            <h2 class="h4 text-break">@listing.Name</h2>
-            @if (listing.CoverImageUrl is not null)
-            {
-                <img src="@listing.CoverImageUrl" alt="" width="96" height="96"
-                     referrerpolicy="no-referrer" class="rounded object-fit-cover mb-2" />
-            }
-            <p>Price <strong>@listing.Price.ToString("N2")</strong></p>
-            @if (listing.CanBuy)
-            {
-                <button type="button" class="btn btn-primary" disabled="@adding" @onclick="AddAsync">Add to cart</button>
-            }
-            else
-            {
-                <p>You can only buy listings from other students.</p>
-            }
+            <div class="alert alert-warning" role="status">
+                You can only buy listings from other students.
+            </div>
         }
     }
+
+    <!-- Announce cart operation feedback to assistive technologies. -->
+    @if (message is not null)
+    {
+        <div class="alert @(messageIsError ? "alert-warning" : "alert-success") mt-3"
+             role="status"
+             aria-live="polite">
+            @message
+        </div>
+    }
+
     @if (isFull)
     {
-        <p class="text-danger" role="status">Guest carts can hold up to @CartState.GuestLimit items.</p>
+        <p class="text-danger mt-2" role="status">
+            Guest carts can hold up to @CartState.GuestLimit items.
+        </p>
     }
-    <a href="/cart" class="btn btn-outline-secondary">View cart</a>
+
+    <a href="/cart" class="btn btn-outline-secondary mt-3">View cart</a>
 </div>
 
 @code {
+    // The listing ID is supplied by the /cart/add/{Id} route.
     [Parameter] public int Id { get; set; }
 
+    // Listing and buyer information used to check purchase eligibility.
     private string? buyerId;
     private CartListing? listing;
+
+    // Flags that control loading, submission, and user feedback.
     private bool adding;
     private bool loaded;
+    private bool loadError;
     private bool isFull;
+    private bool messageIsError;
+    private string? message;
 
+    /// <summary>
+    /// Retrieves the current buyer and listing whenever the route parameter
+    /// changes. The listing lookup also checks whether the buyer can purchase it.
+    /// </summary>
     protected override async Task OnParametersSetAsync()
     {
-        buyerId = await Cart.GetBuyerIdAsync();
-        listing = await Carts.GetAvailableListingAsync(buyerId, Id);
-        loaded = true;
+        loaded = false;
+        loadError = false;
         isFull = false;
+        message = null;
+        messageIsError = false;
+        listing = null;
+
+        try
+        {
+            buyerId = await Cart.GetBuyerIdAsync();
+            listing = await Carts.GetAvailableListingAsync(buyerId, Id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to load listing {ListingId} for the add-to-cart page.",
+                Id);
+
+            loadError = true;
+        }
+        finally
+        {
+            loaded = true;
+        }
     }
 
+    /// <summary>
+    /// Adds the selected listing through CartState. Successful additions
+    /// navigate to the cart, while unavailable listings and full guest carts
+    /// receive appropriate feedback.
+    /// </summary>
     private async Task AddAsync()
     {
-        if (adding)
+        if (adding || listing is null || !listing.CanBuy)
         {
             return;
         }
 
         adding = true;
+        isFull = false;
+        message = null;
+        messageIsError = false;
+
         try
         {
             var result = await Cart.AddAsync(Id);
+
             if (result == CartAddResult.Added)
             {
                 Navigation.NavigateTo("/cart");
@@ -77,8 +176,24 @@
             }
             else
             {
+                // Refresh the listing because its availability may have changed.
                 listing = await Carts.GetAvailableListingAsync(buyerId, Id);
+
+                messageIsError = true;
+                message = listing is null
+                    ? "This listing is no longer available."
+                    : "This listing cannot be purchased by your account.";
             }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to add listing {ListingId} to the cart.",
+                Id);
+
+            messageIsError = true;
+            message = "We couldn't add this item to your cart. Please try again.";
         }
         finally
         {

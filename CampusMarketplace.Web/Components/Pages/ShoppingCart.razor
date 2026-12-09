@@ -1,77 +1,190 @@
+
+@*
+    Displays the current buyer's shopping cart, including listing details,
+    prices, availability, and the combined purchase total.
+
+    CartState supports both guest carts stored in browser storage and
+    authenticated carts stored in the database. Guests can browse and
+    add items, but must sign in before proceeding to checkout.
+
+    Unavailable listings cannot be purchased. Buyers must remove those
+    items before the checkout action becomes available.
+*@
+
 @page "/cart"
+@using CampusMarketplace.Web.Services
+@using Microsoft.Extensions.Logging
 @inject CartState Cart
+@inject ILogger<ShoppingCart> Logger
 
 <PageTitle>Shopping cart - CampusMarketplace</PageTitle>
 
 <div class="container py-5" style="max-width: 720px;">
     <h1>Shopping cart</h1>
-    @if (items is null)
+
+    @if (items is null && !loadError)
     {
-        <p role="status">Loading your cart…</p>
+        <!-- Announce that cart contents are still being retrieved. -->
+        <p role="status" aria-live="polite">Loading your cart...</p>
     }
-    else if (items.Count == 0)
+    else if (loadError)
     {
+        <!-- Provide useful feedback and allow the buyer to retry. -->
+        <div class="alert alert-danger" role="alert">
+            We couldn't load your shopping cart. Please try again.
+        </div>
+
+        <button type="button" class="btn btn-primary" @onclick="LoadCartAsync">
+            Try again
+        </button>
+    }
+    else if (items is { Count: 0 })
+    {
+        <!-- Empty-cart state with a direct route back to marketplace browsing. -->
         <p>Your cart is empty.</p>
         <a href="/browse" class="btn btn-primary">Browse marketplace</a>
     }
-    else
+    else if (items is not null)
     {
+        <!-- List each cart item and provide an individual removal action. -->
         <ul class="list-group my-4">
             @foreach (var item in items)
             {
-                <li @key="item.Id" class="list-group-item d-flex flex-wrap align-items-center gap-3">
+                <li @key="item.Id"
+                    class="list-group-item d-flex flex-wrap align-items-center gap-3">
+
                     @if (item.CanBuy && item.CoverImageUrl is not null)
                     {
-                        <img src="@item.CoverImageUrl" alt="" width="56" height="56"
-                             referrerpolicy="no-referrer" class="rounded object-fit-cover" />
+                        <img src="@item.CoverImageUrl"
+                             alt=""
+                             width="56"
+                             height="56"
+                             referrerpolicy="no-referrer"
+                             class="rounded object-fit-cover" />
                     }
+
                     <div class="flex-grow-1">
                         <div class="fw-semibold text-break">@item.Name</div>
+
                         @if (!item.CanBuy)
                         {
-                            <small class="text-danger">No longer available</small>
+                            <small class="text-danger">
+                                No longer available
+                            </small>
                         }
                     </div>
-                    <span>@item.Price.ToString("N2")</span>
-                    <button type="button" class="btn btn-sm btn-outline-danger" disabled="@removing"
-                            aria-label="Remove @item.Name" @onclick="() => RemoveAsync(item.Id)">Remove</button>
+
+                    <span>@item.Price.ToString("C")</span>
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            disabled="@removing"
+                            aria-label="Remove @item.Name"
+                            @onclick="() => RemoveAsync(item.Id)">
+                        @(removing ? "Removing..." : "Remove")
+                    </button>
                 </li>
             }
         </ul>
-        <p class="fs-5">Total <strong>@items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("N2")</strong></p>
+
+        <!-- Only purchasable items contribute to the displayed total. -->
+        <p class="fs-5">
+            Total:
+            <strong>
+                @items.Where(item => item.CanBuy).Sum(item => item.Price).ToString("C")
+            </strong>
+        </p>
+
+        <!-- Explain and enforce checkout eligibility. -->
         @if (items.All(item => item.CanBuy))
         {
             @if (buyerId is null)
             {
-                <a href="/login?ReturnUrl=%2Fcheckout" class="btn btn-primary">Sign in to checkout</a>
+                <a href="/login?ReturnUrl=%2Fcheckout" class="btn btn-primary">
+                    Sign in to checkout
+                </a>
             }
             else
             {
-                <a href="/checkout" class="btn btn-primary">Proceed to checkout</a>
+                <a href="/checkout" class="btn btn-primary">
+                    Proceed to checkout
+                </a>
             }
         }
         else
         {
-            <p>Remove unavailable items to continue to checkout.</p>
+            <p class="text-danger" role="status">
+                Remove unavailable items to continue to checkout.
+            </p>
         }
+    }
+
+    <!-- Display feedback after a removal or other cart operation. -->
+    @if (cartMessage is not null)
+    {
+        <div class="alert @(cartError ? "alert-warning" : "alert-success") mt-3"
+             role="status"
+             aria-live="polite">
+            @cartMessage
+        </div>
     }
 </div>
 
 @code {
+    // Identifies the authenticated buyer. Guests use browser-stored cart data.
     private string? buyerId;
-    private List<CartListing>? items;
-    private bool removing;
 
+    // Null indicates that cart retrieval has not completed.
+    private List<CartListing>? items;
+
+    // Prevents overlapping removal requests and tracks loading errors.
+    private bool removing;
+    private bool loadError;
+    private bool cartError;
+    private string? cartMessage;
+
+    /// <summary>
+    /// Loads the current buyer's identity and cart after the component
+    /// renders. This allows CartState to initialize browser storage safely.
+    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            buyerId = await Cart.GetBuyerIdAsync();
-            items = await Cart.GetItemsAsync();
-            StateHasChanged();
+            await LoadCartAsync();
         }
     }
 
+    /// <summary>
+    /// Retrieves the buyer's latest cart contents and resets previous
+    /// loading errors. Exceptions are logged and presented as friendly
+    /// feedback instead of leaving the page in a loading state.
+    /// </summary>
+    private async Task LoadCartAsync()
+    {
+        loadError = false;
+        items = null;
+        cartMessage = null;
+        cartError = false;
+
+        try
+        {
+            buyerId = await Cart.GetBuyerIdAsync();
+            items = await Cart.GetItemsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load the shopping cart.");
+            loadError = true;
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Removes the selected listing and refreshes the cart so its contents
+    /// and total remain accurate. Repeated removal requests are prevented.
+    /// </summary>
     private async Task RemoveAsync(int id)
     {
         if (removing)
@@ -80,10 +193,24 @@
         }
 
         removing = true;
+        cartMessage = null;
+        cartError = false;
+
         try
         {
             await Cart.RemoveAsync(id);
             items = await Cart.GetItemsAsync();
+            cartMessage = "Item removed from your cart.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to remove listing {ListingId} from the shopping cart.",
+                id);
+
+            cartError = true;
+            cartMessage = "We couldn't remove this item. Please try again.";
         }
         finally
         {

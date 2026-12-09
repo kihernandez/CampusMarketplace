@@ -1,0 +1,143 @@
+
+@*
+    Displays the confirmation page for a buyer who submitted a seller inquiry.
+
+    The page verifies that the temporary submission belongs to the listing
+    identified in the URL before displaying the confirmation number, listing
+    details, and buyer information.
+
+    This is a demonstration feature. Inquiries are not sent to actual sellers
+    or permanently stored in the database.
+*@
+
+@page "/product/{Id:int}/contact-confirmation"
+@using CampusMarketplace.Web.Services
+@inject SellerContactState FormState
+
+<PageTitle>Message Submitted - CampusMarketplace</PageTitle>
+
+<main class="container py-5" style="max-width: 760px;">
+    @if (FormState.Submission is not null && FormState.ListingId == Id)
+    {
+        <section class="card shadow-sm"
+                 aria-labelledby="confirmationHeading">
+            <div class="card-body p-4 p-md-5 text-center">
+
+                <!-- Success indicator communicates that the inquiry was submitted. -->
+                <div class="success-icon mb-3" aria-hidden="true">
+                    <span class="display-4 text-success">✓</span>
+                </div>
+
+                <span class="text-uppercase text-muted small fw-semibold">
+                    MESSAGE RECEIVED
+                </span>
+
+                <h1 id="confirmationHeading" class="mt-2">
+                    Thank You!
+                </h1>
+
+                <p class="lead mt-3">
+                    Your message has been submitted successfully.
+                    Thank you for your interest in this Campus Marketplace listing.
+                </p>
+
+                <!-- Clearly explains the limitations of the demonstration workflow. -->
+                <div class="alert alert-success mt-4" role="status">
+                    Your demonstration inquiry has been recorded.
+                    No actual message was sent to the seller.
+                </div>
+
+                <!-- Displays the reference number generated when the form was submitted. -->
+                <div class="bg-light rounded p-3 my-4">
+                    <span class="d-block text-muted small">
+                        CONFIRMATION NUMBER
+                    </span>
+
+                    <strong class="fs-4"
+                            aria-label="Confirmation number @FormState.ConfirmationNumber">
+                        @FormState.ConfirmationNumber
+                    </strong>
+                </div>
+
+                <!-- Shows the listing associated with the submitted inquiry. -->
+                <div class="text-start mt-4">
+                    <h2 class="h4 mb-3">Inquiry Details</h2>
+
+                    <div class="mb-3">
+                        <span class="text-muted d-block">Listing</span>
+                        <strong>@FormState.ListingName</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="text-muted d-block">Listing Price</span>
+                        <strong>@FormState.ListingPrice.ToString("C")</strong>
+                    </div>
+
+                    <hr />
+
+                    <!-- Displays the buyer information submitted through the contact form. -->
+                    <h3 class="h5 mb-3">Your Submitted Information</h3>
+
+                    <div class="mb-3">
+                        <span class="text-muted d-block">Name</span>
+                        <strong>@FormState.Submission.Name</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="text-muted d-block">Email Address</span>
+                        <strong class="text-break">@FormState.Submission.Email</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="text-muted d-block">Message</span>
+                        <p class="mb-0 text-break"
+                           style="white-space: pre-wrap;">
+                            @FormState.Submission.Message
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Returns the buyer to the marketplace after reviewing the confirmation. -->
+                <a href="/browse" class="btn btn-primary btn-lg w-100 mt-4">
+                    Return to Browse
+                </a>
+
+                <p class="text-muted small mt-3 mb-0">
+                    We appreciate your interest in Campus Marketplace!
+                </p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <!-- Handles direct navigation, expired circuit state, or mismatched listing IDs. -->
+        <section class="card shadow-sm"
+                 aria-labelledby="missingSubmissionHeading">
+            <div class="card-body p-4 text-center">
+                <h1 id="missingSubmissionHeading">
+                    No Submission Found
+                </h1>
+
+                <p class="text-muted mt-3">
+                    We couldn't find a recent seller inquiry associated with this listing.
+                    This can happen if you opened this page directly or refreshed
+                    after your temporary session expired.
+                </p>
+
+                <a href="/browse" class="btn btn-primary btn-lg mt-3">
+                    Return to Browse
+                </a>
+            </div>
+        </section>
+    }
+</main>
+
+@code {
+    /// <summary>
+    /// Gets the listing ID supplied by the confirmation page URL.
+    /// It is compared with the saved inquiry to prevent displaying
+    /// confirmation information for a different listing.
+    /// </summary>
+    [Parameter]
+    public int Id { get; set; }
+}

@@ -1,28 +1,54 @@
+
+@*
+    Configures application-wide page routing for CampusMarketplace.
+
+    The Router discovers pages in the application assembly, while
+    AuthorizeRouteView enforces page authorization requirements.
+    Unauthorized visitors receive a login link that preserves their
+    intended destination.
+*@
+
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Navigation
 
-<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+<Router AppAssembly="typeof(Program).Assembly"
+        NotFoundPage="typeof(Pages.NotFound)">
+
     <Found Context="routeData">
-        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+        @* Render the requested page inside the shared application layout. *@
+        <AuthorizeRouteView RouteData="routeData"
+                            DefaultLayout="typeof(Layout.MainLayout)">
+
             <NotAuthorized>
-                <div class="container mt-4">
-                    <h1>Access denied</h1>
+                @* Explain why access was denied and provide a login destination. *@
+                <main class="container mt-4" aria-labelledby="access-denied-heading">
+                    <h1 id="access-denied-heading">Access denied</h1>
                     <p>You need to log in to access this page.</p>
                     <a href="@LoginUrl">Go to Login</a>
-                </div>
+                </main>
             </NotAuthorized>
 
             <Authorizing>
-                <div class="container mt-4">
-                    <p>Checking your permissions...</p>
-                </div>
+                @* Provide feedback while Blazor determines the user's permissions. *@
+                <main class="container mt-4">
+                    <p role="status" aria-live="polite">
+                        Checking your permissions...
+                    </p>
+                </main>
             </Authorizing>
+
         </AuthorizeRouteView>
 
+        @* Move keyboard and screen-reader focus to the new page heading. *@
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
 </Router>
 
 @code {
-    private string LoginUrl => "/login?ReturnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+    // Preserve the requested internal page when redirecting visitors to login.
+    // URI escaping ensures that the return destination is passed as one query value.
+    private string LoginUrl =>
+        "/login?ReturnUrl=" +
+        Uri.EscapeDataString(
+            "/" + Navigation.ToBaseRelativePath(Navigation.Uri));
 }

@@ -1,4 +1,15 @@
 
+@*
+    Provides the CampusMarketplace login page using ASP.NET Core Identity.
+
+    Users authenticate with their registered email address and password.
+    The page supports Remember Me, field validation, password visibility,
+    and returning users to a requested local page after successful login.
+
+    Invalid credentials produce a generic error message to avoid revealing
+    whether a particular email address is registered.
+*@
+
 @page "/login"
 @attribute [ExcludeFromInteractiveRouting]
 
@@ -19,6 +30,7 @@
         Log in to your CampusMarketplace account.
     </p>
 
+    <!-- Display a generic message when authentication fails. -->
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
         <div class="alert alert-danger" role="alert">
@@ -26,6 +38,7 @@
         </div>
     }
 
+    <!-- Validate the submitted login model before attempting authentication. -->
     <EditForm Model="Input!" FormName="login" OnValidSubmit="HandleLogin">
 
         <DataAnnotationsValidator />
@@ -50,6 +63,7 @@
                 Password
             </label>
 
+            <!-- The password visibility control is handled by the existing JavaScript. -->
             <div class="input-group">
                 <InputText id="password"
                            class="form-control"
@@ -84,6 +98,7 @@
 
     </EditForm>
 
+    <!-- Provide a clear route for visitors who still need an account. -->
     <div class="text-center mt-4">
         <p>
             Don't have an account?
@@ -94,25 +109,36 @@
 </div>
 
 @code {
+    // Stores the message displayed when login authentication fails.
     private string? ErrorMessage;
 
+    // Preserves the originally requested local destination.
+    // This supports workflows such as signing in before checkout.
     [SupplyParameterFromQuery(Name = "ReturnUrl")]
     private string? ReturnUrl { get; set; }
 
+    // Receives the submitted login form values through static form binding.
     [SupplyParameterFromForm(FormName = "login")]
     private LoginInput? Input { get; set; }
 
+    /// <summary>
+    /// Initializes the login model when the form has not supplied one.
+    /// </summary>
     protected override void OnInitialized()
     {
         Input ??= new LoginInput();
     }
 
+    /// <summary>
+    /// Authenticates the submitted credentials through ASP.NET Core Identity.
+    /// Successful authentication redirects the user to a safe local return
+    /// URL when available, or to the dashboard as the default destination.
+    /// </summary>
     private async Task HandleLogin()
     {
         ErrorMessage = null;
 
         var input = Input!;
-
         var email = input.Email.Trim();
 
         var result = await SignInManager.PasswordSignInAsync(
@@ -123,17 +149,24 @@
 
         if (result.Succeeded)
         {
+            // Only accept a local return URL to prevent open redirect attacks.
             var destination = ReturnUrl is { Length: > 0 } && ReturnUrl[0] == '/' &&
                               RedirectHttpResult.IsLocalUrl(ReturnUrl)
                 ? ReturnUrl
                 : "/dashboard";
+
+            // Force a full navigation so the authentication cookie is applied.
             NavigationManager.NavigateTo(destination, forceLoad: true);
             return;
         }
 
+        // Use the same message for invalid credentials to avoid exposing account details.
         ErrorMessage = "Invalid email address or password. Please try again.";
     }
 
+    /// <summary>
+    /// Defines the fields and validation rules required by the login form.
+    /// </summary>
     private sealed class LoginInput
     {
         [Required(ErrorMessage = "Email address is required.")]

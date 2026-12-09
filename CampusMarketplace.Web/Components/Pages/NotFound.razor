@@ -1,5 +1,36 @@
-﻿@page "/not-found"
+﻿
+@*
+    Displays the application's not-found page when a requested route
+    or resource cannot be located.
+
+    Provides clear feedback and navigation links so visitors can
+    recover easily instead of being left on a dead end.
+*@
+
+@page "/not-found"
 @layout MainLayout
 
-<h3>Not Found</h3>
-<p>Sorry, the content you are looking for does not exist.</p>
+<PageTitle>Page Not Found - CampusMarketplace</PageTitle>
+
+<main class="container py-5 text-center" aria-labelledby="not-found-heading">
+    <h1 id="not-found-heading" class="display-4">Page not found</h1>
+
+    <p class="lead mt-3">
+        Sorry, the page or content you're looking for doesn't exist
+        or may have been moved.
+    </p>
+
+    <p class="text-muted">
+        You can return to the marketplace or head back to the homepage.
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
+        <a href="/browse" class="btn btn-primary">
+            Browse Marketplace
+        </a>
+
+        <a href="/" class="btn btn-outline-secondary">
+            Return Home
+        </a>
+    </div>
+</main>

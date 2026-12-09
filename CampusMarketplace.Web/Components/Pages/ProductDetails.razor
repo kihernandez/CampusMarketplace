@@ -1,36 +1,72 @@
-@* 
-    TEAM NOTE (feat/product-details):
-    This page uses the new 'GetPublicDetailsAsync' method added to ListingService.cs.
-    It was created so that ANY user (including guests) can view a product's details, 
-    whereas the original 'GetAsync' method only allowed the item's creator (Owner) to view it.
+
+@*
+    Displays public listing details to guests and authenticated users.
+    Product information is retrieved through ListingService, while cart
+    operations reuse CartState to maintain the same purchasing rules used
+    throughout the marketplace.
+    Buyers can also navigate to a separate seller-contact form associated
+    with the listing they are viewing.
 *@
 
 @page "/product/{id:int}"
+@using CampusMarketplace.Web.Data
 @using CampusMarketplace.Web.Listings
+@using CampusMarketplace.Web.Services
+@using Microsoft.Extensions.Logging
 @inject ListingService ListingService
+@inject CartState Cart
 @inject NavigationManager Nav
+@inject ILogger<ProductDetails> Logger
 
-@if (listing == null)
+<PageTitle>@(listing is null ? "Product Details" : $"{listing.Name} - CampusMarketplace")</PageTitle>
+
+@if (isLoading)
+{
+    <div class="container mt-5 text-center" role="status">
+        <p>Loading product details...</p>
+    </div>
+}
+else if (loadError)
 {
     <div class="container mt-5 text-center">
-        <h3>Product not found</h3>
-        <p class="text-muted">It may have been sold or removed.</p>
-        <button class="btn btn-primary mt-3" @onclick="GoBack">Back to Marketplace</button>
+        <h1>Unable to Load Product</h1>
+        <p class="text-muted">
+            We couldn't retrieve this listing. Please try again later.
+        </p>
+        <button class="btn btn-primary mt-3" @onclick="GoBack">
+            Back to Marketplace
+        </button>
+    </div>
+}
+else if (listing is null)
+{
+    <div class="container mt-5 text-center">
+        <h1>Product Not Found</h1>
+        <p class="text-muted">
+            It may have been sold or removed.
+        </p>
+        <button class="btn btn-primary mt-3" @onclick="GoBack">
+            Back to Marketplace
+        </button>
     </div>
 }
 else
 {
     <div class="container mt-4 mb-5">
-        <button class="btn btn-outline-secondary mb-4" @onclick="GoBack">
+        <button type="button"
+                class="btn btn-outline-secondary mb-4"
+                @onclick="GoBack">
             &larr; Back to Listings
         </button>
-        
+
         <div class="row">
-            <!-- Image Section -->
+            <!-- Product image or an accessible placeholder when no image exists. -->
             <div class="col-md-6 mb-4">
                 @if (listing.Gallery.Count > 0)
                 {
-                    <img src="@listing.Gallery.First()" class="img-fluid rounded shadow-sm" alt="@listing.Name" />
+                    <img src="@listing.Gallery.First()"
+                         class="img-fluid rounded shadow-sm"
+                         alt="@listing.Name" />
                 }
                 else
                 {
@@ -40,40 +76,178 @@ else
                     </div>
                 }
             </div>
-            
-            <!-- Details Section -->
+
+            <!-- Listing information and available buyer actions. -->
             <div class="col-md-6">
                 <h1 class="display-5 fw-bold">@listing.Name</h1>
-                <h2 class="text-success my-3">@($"${listing.Price:F2}")</h2>
-                
+
+                <h2 class="text-success my-3">
+                    @listing.Price.ToString("C")
+                </h2>
+
                 <div class="mb-3">
-                    <span class="badge bg-secondary fs-6">@listing.Category</span>
-                    <span class="badge bg-info text-dark fs-6">@listing.Condition</span>
+                    <span class="badge bg-secondary fs-6">
+                        @listing.Category
+                    </span>
+                    <span class="badge bg-info text-dark fs-6">
+                        @listing.Condition
+                    </span>
                 </div>
 
-                <h5 class="mt-4">Description</h5>
+                <h2 class="h4 mt-4">Description</h2>
                 <p class="lead">@listing.Description</p>
-                
+
                 <hr class="my-4" />
-                
-                <p class="text-muted small">Status: @listing.Availability</p>
-                
-                <button class="btn btn-primary btn-lg w-100 mt-3">Contact Seller</button>
+
+                <p class="text-muted small">
+                    Status: @listing.Availability
+                </p>
+
+                <!-- Display success or error feedback after a cart operation. -->
+                @if (cartMessage is not null)
+                {
+                    <div class="alert @(cartError ? "alert-warning" : "alert-success")"
+                         role="status">
+                        @cartMessage
+
+                        @if (!cartError)
+                        {
+                            <a href="/cart" class="alert-link ms-2">
+                                View cart
+                            </a>
+                        }
+                    </div>
+                }
+
+                <!-- Prevent repeated submissions and purchases of unavailable listings. -->
+                <button type="button"
+                        class="btn btn-primary btn-lg w-100 mt-3"
+                        disabled="@(addingToCart || listing.Availability != ListingAvailability.Available)"
+                        @onclick="AddToCartAsync">
+                    @(addingToCart ? "Adding..." :
+                        listing.Availability == ListingAvailability.Available
+                            ? "Add to Cart"
+                            : "Unavailable")
+                </button>
+
+                <!-- Navigate to the seller inquiry form for this specific listing. -->
+                <button type="button"
+                        class="btn btn-outline-primary btn-lg w-100 mt-3"
+                        @onclick="ContactSeller">
+                    Contact Seller
+                </button>
             </div>
         </div>
     </div>
 }
 
 @code {
+    // The listing ID comes from the product details route.
     [Parameter] public int Id { get; set; }
-    private ListingDetails? listing;
 
+    // Component state for listing retrieval and cart feedback.
+    private ListingDetails? listing;
+    private bool isLoading = true;
+    private bool loadError;
+    private bool addingToCart;
+    private bool cartError;
+    private string? cartMessage;
+
+    /// <summary>
+    /// Retrieves the public listing whenever the route parameter changes.
+    /// Guests and authenticated users can view public listing details.
+    /// Previous cart feedback is cleared when a different listing is loaded.
+    /// </summary>
     protected override async Task OnParametersSetAsync()
     {
-        // Uses the new public method to fetch the details safely
-        listing = await ListingService.GetPublicDetailsAsync(Id);
+        isLoading = true;
+        loadError = false;
+        listing = null;
+        cartMessage = null;
+        cartError = false;
+
+        try
+        {
+            listing = await ListingService.GetPublicDetailsAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to load public listing {ListingId}.",
+                Id);
+
+            loadError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 
+    /// <summary>
+    /// Adds the current listing to the buyer's cart through CartState.
+    /// Displays feedback for successful additions, full guest carts,
+    /// unavailable listings, and unexpected errors.
+    /// </summary>
+    private async Task AddToCartAsync()
+    {
+        if (addingToCart || listing is null ||
+            listing.Availability != ListingAvailability.Available)
+        {
+            return;
+        }
+
+        addingToCart = true;
+        cartMessage = null;
+        cartError = false;
+
+        try
+        {
+            var result = await Cart.AddAsync(listing.Id);
+
+            cartError = result != CartAddResult.Added;
+
+            cartMessage = result switch
+            {
+                CartAddResult.Added =>
+                    $"{listing.Name} was added to your cart.",
+
+                CartAddResult.Full =>
+                    $"Your guest cart can hold up to {CartState.GuestLimit} items.",
+
+                _ =>
+                    "This listing is unavailable or cannot be purchased by your account."
+            };
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                ex,
+                "Unable to add listing {ListingId} to the cart.",
+                listing.Id);
+
+            cartError = true;
+            cartMessage =
+                "We couldn't add this item to your cart. Please try again.";
+        }
+        finally
+        {
+            addingToCart = false;
+        }
+    }
+
+    /// <summary>
+    /// Opens the seller-contact form for the current listing.
+    /// </summary>
+    private void ContactSeller()
+    {
+        Nav.NavigateTo($"/product/{Id}/contact");
+    }
+
+    /// <summary>
+    /// Returns the buyer to the marketplace browsing page.
+    /// </summary>
     private void GoBack()
     {
         Nav.NavigateTo("/browse");

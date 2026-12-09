@@ -1,17 +1,29 @@
-﻿@inherits LayoutComponentBase
+﻿
+@*
+    Defines the shared application layout used by CampusMarketplace pages.
+
+    The navigation appears above the active page content, while the
+    Blazor error interface provides a recovery option if an unhandled
+    client-side application error occurs.
+*@
+
+@inherits LayoutComponentBase
 
 <div class="app-layout">
 
+    @* Shared site navigation displayed across application pages. *@
     <NavMenu />
 
-    <main class="main-content">
+    @* Main landmark identifies the primary content of the current page. *@
+    <main class="main-content" id="main-content">
         @Body
     </main>
 
 </div>
 
-<div id="blazor-error-ui" data-nosnippet>
+@* Blazor's error interface provides a reload option after an unhandled error. *@
+<div id="blazor-error-ui" data-nosnippet role="alert">
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <span class="dismiss" aria-label="Dismiss error notification">🗙</span>
 </div>

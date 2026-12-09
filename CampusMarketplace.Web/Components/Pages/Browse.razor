@@ -1,3 +1,4 @@
+
 @page "/browse"
 @implements IAsyncDisposable
 @inject IJSRuntime JS
@@ -6,11 +7,13 @@
 <PageTitle>Browse Marketplace</PageTitle>
 
 <div class="browse-page">
+    @* Introduces the marketplace and explains what students can find here. *@
     <div class="browse-header">
         <h1>Browse Marketplace</h1>
         <p>Discover textbooks, electronics, and accessories from fellow students.</p>
     </div>
 
+    @* Search is submitted asynchronously so the user can browse without a full-page reload. *@
     <form class="browse-search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
         <input type="search" aria-label="Search listings" placeholder="Search listings" maxlength="200"
                @bind="searchText" @bind:event="oninput" />
@@ -18,6 +21,8 @@
         <button type="button" disabled="@loading" @onclick="ClearSearchAsync">Clear</button>
     </form>
 
+    @* Category buttons filter the available listings. The pressed state communicates
+       the currently selected category to assistive technologies. *@
     <div class="browse-categories" aria-label="Filter by category">
         <button type="button" class="@CategoryClass(null)" aria-pressed="@(category is null ? "true" : "false")"
                 disabled="@loading" @onclick="() => SelectCategoryAsync(null)">All Items</button>
@@ -28,6 +33,7 @@
         }
     </div>
 
+    @* Sorting changes the order of the results while preserving the active filters. *@
     <div class="listings-header">
         <h2>Available Items</h2>
         <div class="d-flex align-items-center gap-2">
@@ -41,6 +47,7 @@
         </div>
     </div>
 
+    @* Displays feedback after cart operations, including a shortcut to the shopping cart. *@
     @if (cartMessage is not null)
     {
         <div class="alert @(cartError ? "alert-warning" : "alert-success")" role="status">
@@ -52,6 +59,7 @@
         </div>
     }
 
+    @* Loading, error, successful results, and empty results have separate UI states. *@
     @if (loading)
     {
         <p role="status">Loading listings…</p>
@@ -68,6 +76,8 @@
         <div class="listings-grid">
             @foreach (var listing in current.Items)
             {
+                @* Each card is keyed by its listing ID to help Blazor track items
+                   efficiently when search results or filters change. *@
                 <article class="listing-card" @key="listing.Id">
                     <a href="/product/@listing.Id" class="text-decoration-none text-dark">
                         @if (listing.CoverImageUrl is not null)
@@ -84,43 +94,48 @@
                     <div class="listing-details">
                         <p class="text-break">@listing.Description</p>
 
+                        @* Additional product information is available without
+                           making the listing card unnecessarily long. *@
                         <details class="small mb-2">
                             <summary>View details</summary>
                             <div>Condition: @(listing.Condition == ListingCondition.LikeNew ? "Like new" :
                                                         listing.Condition.ToString())</div>
-                            </details>
+                        </details>
 
-                            <div class="listing-bottom">
-                                <strong>@($"${listing.Price:F2}")</strong>
-                                <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
-                                        disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
-                                    @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
-                                </button>
-                            </div>
+                        <div class="listing-bottom">
+                            <strong>@($"${listing.Price:F2}")</strong>
+                            <button type="button" class="btn btn-primary" aria-label="Add @listing.Name to cart"
+                                    disabled="@(adding || inCart.Contains(listing.Id))" @onclick="() => AddAsync(listing)">
+                                @(inCart.Contains(listing.Id) ? "In cart" : "Add to cart")
+                            </button>
                         </div>
-                    </article>
-                }
-            </div>
-
-            @if (current.TotalCount > current.PageSize)
-            {
-                <nav class="d-flex align-items-center justify-content-center flex-wrap gap-3 mt-4" aria-label="Listing pages">
-                    <button type="button" class="btn btn-outline-primary" disabled="@(current.Page == 1)"
-                            @onclick="() => LoadAsync(current.Page - 1)">Previous</button>
-                    <span>Page @current.Page of @((current.TotalCount - 1) / current.PageSize + 1)</span>
-                    <button type="button" class="btn btn-outline-primary"
-                            disabled="@((long)current.Page * current.PageSize >= current.TotalCount)"
-                            @onclick="() => LoadAsync(current.Page + 1)">Next</button>
-                </nav>
+                    </div>
+                </article>
             }
-        }
-    else
+        </div>
+
+        @* Pagination is displayed only when more than one page of results exists. *@
+        @if (current.TotalCount > current.PageSize)
         {
-            <p>No listings found. Try a different search or category.</p>
+            <nav class="d-flex align-items-center justify-content-center flex-wrap gap-3 mt-4" aria-label="Listing pages">
+                <button type="button" class="btn btn-outline-primary" disabled="@(current.Page == 1)"
+                        @onclick="() => LoadAsync(current.Page - 1)">Previous</button>
+                <span>Page @current.Page of @((current.TotalCount - 1) / current.PageSize + 1)</span>
+                <button type="button" class="btn btn-outline-primary"
+                        disabled="@((long)current.Page * current.PageSize >= current.TotalCount)"
+                        @onclick="() => LoadAsync(current.Page + 1)">Next</button>
+            </nav>
         }
-    </div>
+    }
+    else
+    {
+        <p>No listings found. Try a different search or category.</p>
+    }
+</div>
 
 @code {
+    // Optional query-string values allow the browse page to open with
+    // a search term, category, or sort order already selected.
     [SupplyParameterFromQuery(Name = "search")]
     private string? InitialSearch { get; set; }
 
@@ -130,26 +145,41 @@
     [SupplyParameterFromQuery(Name = "sort")]
     private string? InitialSort { get; set; }
 
+    // The imported JavaScript module retrieves marketplace listings from the API.
     private IJSObjectReference? module;
+
+    // Holds the current API response and the active search/filter selections.
     private MarketplacePage? results;
     private string searchText = string.Empty;
     private string appliedSearch = string.Empty;
     private ListingCategory? category;
     private string sort = "newest";
+
+    // Tracks listings already in the user's cart to prevent duplicate additions.
     private HashSet<int> inCart = [];
+
+    // Tracks page loading, request failures, and cart operation feedback.
     private bool loading = true;
     private bool loadFailed;
     private bool adding;
     private bool cartError;
     private string? cartMessage;
 
+    /// <summary>
+    /// Initializes the page after its first interactive render.
+    /// Browser storage is accessed here because JavaScript interop is not
+    /// available during static server-side rendering.
+    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            // Apply valid query-string values to the initial browse state.
             appliedSearch = searchText = InitialSearch is { Length: <= 200 } ? InitialSearch.Trim() : string.Empty;
             category = Enum.TryParse<ListingCategory>(InitialCategory, out var value) && Enum.IsDefined(value) ? value : null;
             sort = InitialSort is "newest" or "oldest" or "priceAsc" or "priceDesc" ? InitialSort : "newest";
+
+            // Load existing cart entries so their buttons display the correct state.
             inCart = (await Cart.GetItemsAsync()).Select(item => item.Id).ToHashSet();
 
             await ReloadAsync();
@@ -157,26 +187,45 @@
         }
     }
 
+    /// <summary>
+    /// Applies the entered search term and reloads the first page of results.
+    /// </summary>
     private Task SearchAsync()
     {
         appliedSearch = searchText.Trim();
         return ReloadAsync();
     }
 
+    /// <summary>
+    /// Clears the search field and reloads listings without a search term.
+    /// </summary>
     private Task ClearSearchAsync()
     {
         searchText = string.Empty;
         return SearchAsync();
     }
 
+    /// <summary>
+    /// Changes the selected category and refreshes the marketplace results.
+    /// Passing null removes the category filter.
+    /// </summary>
     private Task SelectCategoryAsync(ListingCategory? value)
     {
         category = value;
         return ReloadAsync();
     }
 
+    /// <summary>
+    /// Reloads the marketplace starting from the first page.
+    /// Used when search, category, or sorting selections change.
+    /// </summary>
     private Task ReloadAsync() => LoadAsync(1);
 
+    /// <summary>
+    /// Requests a page of marketplace listings using the current search,
+    /// category, and sorting selections. If the requested page becomes empty
+    /// because listings changed, the method attempts to load the last valid page.
+    /// </summary>
     private async Task LoadAsync(int page)
     {
         loading = true;
@@ -184,9 +233,14 @@
 
         try
         {
+            // Import the JavaScript module only once for this component instance.
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/marketplace.js");
+
             results = await module.InvokeAsync<MarketplacePage>("getListings",
                 appliedSearch, category?.ToString() ?? string.Empty, sort, page);
+
+            // Recover gracefully if listings were removed and the requested
+            // page no longer contains results.
             if (results.Items.Count == 0 && page > 1)
             {
                 var lastPage = Math.Max(1, (results.TotalCount - 1) / results.PageSize + 1);
@@ -196,6 +250,7 @@
         }
         catch (JSException)
         {
+            // Keep the page usable and display its retry message if loading fails.
             loadFailed = true;
         }
         finally
@@ -204,8 +259,14 @@
         }
     }
 
+    /// <summary>
+    /// Adds a listing through the shared CartState service.
+    /// The service handles guest and authenticated carts, duplicate entries,
+    /// unavailable listings, and the guest cart size limit.
+    /// </summary>
     private async Task AddAsync(MarketplaceListing listing)
     {
+        // Prevent repeated clicks while an addition is being processed.
         if (adding || inCart.Contains(listing.Id))
         {
             return;
@@ -216,14 +277,17 @@
         {
             var result = await Cart.AddAsync(listing.Id);
             cartError = result != CartAddResult.Added;
+
             if (cartError)
             {
+                // Explain why the item could not be added to the cart.
                 cartMessage = result == CartAddResult.Full
                     ? $"Guest carts can hold up to {CartState.GuestLimit} items."
                     : "This listing is unavailable or belongs to you.";
                 return;
             }
 
+            // Update the local button state and show confirmation to the user.
             inCart.Add(listing.Id);
             cartMessage = $"{listing.Name} added to your cart.";
         }
@@ -233,9 +297,16 @@
         }
     }
 
+    /// <summary>
+    /// Returns the appropriate CSS class for the currently selected category button.
+    /// </summary>
     private string CategoryClass(ListingCategory? value) =>
         category == value ? "category-button active" : "category-button";
 
+    /// <summary>
+    /// Releases the imported JavaScript module when the component is disposed.
+    /// A disconnected browser circuit is handled without interrupting navigation.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
         if (module is not null)

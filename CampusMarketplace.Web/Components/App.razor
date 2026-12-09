@@ -1,28 +1,53 @@
-﻿@using Microsoft.AspNetCore.Components.Routing
+﻿
+@*
+    Defines the root HTML document for the CampusMarketplace application.
+
+    This component loads shared stylesheets and JavaScript resources,
+    configures Blazor routing, and selects the appropriate render mode.
+    Pages that support interactive routing use Interactive Server rendering.
+*@
+
+@using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Http
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
+    @* Document metadata and responsive viewport configuration. *@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+          content="CampusMarketplace helps students buy, sell, and exchange campus essentials." />
+
     <base href="/" />
+
+    @* Preload required resources and load the shared application styles. *@
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["CampusMarketplace.Web.styles.css"]" />
+
+    @* Supports framework-managed JavaScript module imports. *@
     <ImportMap />
+
+    @* Application icon and page-specific document metadata. *@
     <link rel="icon" type="image/png" href="favicon.png" />
     <HeadOutlet />
 </head>
 
 <body>
+    @* Render the current route using the appropriate rendering mode. *@
     <Routes @rendermode="PageRenderMode" />
+
+    @* Displays connection status and recovery options for Interactive Server. *@
     <ReconnectModal />
 
+    @* Shared browser functionality and Blazor framework initialization. *@
     <script src="@Assets["js/guest-cart.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+
+    @* Page-specific JavaScript functionality. *@
     <script src="js/register.js"></script>
     <script src="@Assets["js/listing-image-previews.js"]"></script>
 </body>
@@ -30,9 +55,12 @@
 </html>
 
 @code {
+    // The current HTTP request determines whether interactive routing is supported.
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
+    // Use Interactive Server for interactive routes. Pages that are excluded
+    // from interactive routing use the default static server rendering mode.
     private IComponentRenderMode? PageRenderMode =>
         HttpContext.AcceptsInteractiveRouting()
             ? InteractiveServer
